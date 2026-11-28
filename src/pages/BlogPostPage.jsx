@@ -225,11 +225,11 @@ export default function BlogPostPage({
         {/* Hero Cover Photography */}
         {post.cover_image_url && (
           <figure className="mb-12 sm:mb-16">
-            <div className="aspect-[16/9] w-full bg-[#f2ece4] border border-[#e5dfd7] overflow-hidden shadow-xs">
+            <div className="w-full bg-[#f2ece4] border border-[#e5dfd7] overflow-hidden shadow-xs">
               <img
                 src={post.cover_image_url}
                 alt={post.cover_image_alt || post.title}
-                className="w-full h-full object-cover"
+                className="block w-full h-auto max-h-[700px] object-contain"
                 onError={(e) => {
                   e.currentTarget.src = '/products/yasraf-meerab-black-1.png';
                 }}
