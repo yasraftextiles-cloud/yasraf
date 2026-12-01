@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { 
   ArrowLeft, Upload, Trash2, MoveLeft, MoveRight, 
   Check, AlertCircle, Loader2, Eye, EyeOff, Plus, ExternalLink 
