@@ -126,10 +126,10 @@ export default function Header({
               <a 
                 href="/" 
                 onClick={handleBrandClick}
-                className="text-2xl xl:text-3xl font-normal tracking-[0.22em] uppercase transition-colors duration-300 cursor-pointer text-[#1a1814]"
-                style={{ fontFamily: 'var(--font-family-editorial)' }}
+                className="inline-flex items-center cursor-pointer hover:opacity-85 transition-opacity duration-200"
+                aria-label="Yasraf — home"
               >
-                YASRAF
+                <img src="/yasraf-logo.svg" alt="Yasraf" width="174" height="55" className="block h-[48px] xl:h-[52px] w-auto" />
               </a>
             </div>
 
@@ -165,10 +165,10 @@ export default function Header({
               <a 
                 href="/" 
                 onClick={handleBrandClick}
-                className="text-2xl font-normal tracking-[0.22em] uppercase transition-colors duration-300 cursor-pointer text-[#1a1814]"
-                style={{ fontFamily: 'var(--font-family-editorial)' }}
+                className="inline-flex items-center cursor-pointer hover:opacity-85 transition-opacity duration-200"
+                aria-label="Yasraf — home"
               >
-                YASRAF
+                <img src="/yasraf-logo.svg" alt="Yasraf" width="115" height="36" className="block h-[36px] w-auto" />
               </a>
             </div>
 
@@ -324,9 +324,10 @@ export default function Header({
               <a 
                 href="/" 
                 onClick={handleBrandClick}
-                className="font-cormorant text-2xl font-medium tracking-[0.15em] uppercase cursor-pointer"
+                className="inline-flex items-center cursor-pointer"
+                aria-label="Yasraf — home"
               >
-                YASRAF
+                <img src="/yasraf-logo.svg" alt="Yasraf" width="143" height="45" className="block h-[45px] w-auto" />
               </a>
               <button 
                 onClick={() => setIsMobileMenuOpen(false)}

@@ -148,11 +148,8 @@ export default function AdminLogin({ onLoginSuccess, onBackToStore }) {
                 <span>Haute Couture Atelier</span>
               </div>
 
-              <h1 
-                className="text-3xl sm:text-4xl md:text-3xl lg:text-4xl text-[#faf8f6] font-normal tracking-[0.2em] leading-none mb-3"
-                style={{ fontFamily: 'var(--font-family-editorial, "Cormorant Garamond", Georgia, serif)' }}
-              >
-                YASRAF
+              <h1 className="mb-3">
+                <img src="/yasraf-logo-light.svg" alt="Yasraf" width="222" height="70" className="block h-[70px] w-auto max-w-full" />
               </h1>
 
               {/* Decorative Muted Gold Line */}

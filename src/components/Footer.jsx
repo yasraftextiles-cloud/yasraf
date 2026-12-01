@@ -121,17 +121,7 @@ export default function Footer({
                 textAlign: 'left'
               }}
             >
-              <span style={{
-                fontFamily: 'var(--font-serif)',
-                fontSize: '1.9rem',
-                letterSpacing: '0.22em',
-                fontWeight: 600,
-                color: '#ffffff',
-                display: 'block',
-                marginBottom: '0.3rem'
-              }}>
-                YASRAF
-              </span>
+              <img src="/yasraf-logo-light.svg" alt="Yasraf" width="185" height="58" className="block h-[58px] w-auto max-w-[220px] object-contain mb-2" />
             </button>
             <span style={{ fontSize: '0.62rem', color: '#c5a880', letterSpacing: '0.2em', textTransform: 'uppercase', display: 'block', marginBottom: '1.2rem' }}>
               {BRAND_CONFIG.subTagline}

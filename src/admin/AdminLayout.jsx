@@ -52,12 +52,7 @@ export default function AdminLayout({
           >
             {isMobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
-          <span 
-            className="text-xl tracking-wider font-normal text-[#f7f4ee]"
-            style={{ fontFamily: 'var(--font-family-editorial)' }}
-          >
-            YASRAF
-          </span>
+          <img src="/yasraf-logo-light.svg" alt="Yasraf" width="110" height="35" className="block h-[35px] w-auto" />
           <span className="hidden sm:inline-flex text-[9px] uppercase tracking-[0.2em] bg-[#c5a880]/20 text-[#c5a880] px-1.5 py-0.5 rounded-xs font-semibold">
             Atelier
           </span>
@@ -97,12 +92,7 @@ export default function AdminLayout({
         <div>
           <div className="p-6 border-b border-white/10 flex items-center justify-between">
             <div>
-              <h2 
-                className="text-2xl text-[#f7f4ee] font-normal tracking-wider"
-                style={{ fontFamily: 'var(--font-family-editorial)' }}
-              >
-                YASRAF
-              </h2>
+              <img src="/yasraf-logo-light.svg" alt="Yasraf" width="159" height="50" className="block h-[50px] w-auto max-w-full" />
               <p className="text-[10px] uppercase tracking-[0.24em] text-[#c5a880] font-medium mt-0.5">
                 Atelier Dashboard
               </p>
