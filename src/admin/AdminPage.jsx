@@ -11,6 +11,24 @@ import OrdersTab from './OrdersTab.jsx';
 import BlogTab from './blog/BlogTab.jsx';
 import { Loader2 } from 'lucide-react';
 
+const ADMIN_ROUTES = {
+  products: '/admin/products',
+  orders: '/admin/orders',
+  collections: '/admin/collections',
+  blog: '/admin/blog',
+  settings: '/admin/settings',
+};
+
+function readAdminRoute() {
+  const path = window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/admin';
+  const tab = Object.keys(ADMIN_ROUTES).find(key => path === ADMIN_ROUTES[key] || path.startsWith(ADMIN_ROUTES[key] + '/')) || 'products';
+  return {
+    tab,
+    productView: path === '/admin/products/new' ? 'new' : 'list',
+    blogSubView: path === '/admin/blog/new' ? 'new' : 'list',
+  };
+}
+
 export default function AdminPage({ onBackToStore }) {
   // Session & Auth State
   const [user, setUser] = useState(null);
@@ -18,16 +36,47 @@ export default function AdminPage({ onBackToStore }) {
   const [isAuthLoading, setIsAuthLoading] = useState(true);
 
   // View state: 'products' | 'orders' | 'collections' | 'blog' | 'settings'
-  const [currentTab, setCurrentTab] = useState('products');
-  const [productView, setProductView] = useState('list'); // 'list' | 'new' | 'edit'
+  const [currentTab, setCurrentTab] = useState(() => readAdminRoute().tab);
+  const [productView, setProductView] = useState(() => readAdminRoute().productView); // 'list' | 'new' | 'edit'
   const [selectedProduct, setSelectedProduct] = useState(null);
-  const [blogSubView, setBlogSubView] = useState('list'); // 'list' | 'new'
+  const [blogSubView, setBlogSubView] = useState(() => readAdminRoute().blogSubView); // 'list' | 'new'
   const [targetOrderId, setTargetOrderId] = useState(null);
   const clearTargetOrder = useCallback(() => setTargetOrderId(null), []);
 
+  // Keep admin URLs in sync with tabs, including browser back/forward.
+  useEffect(() => {
+    const syncFromUrl = () => {
+      const route = readAdminRoute();
+      setCurrentTab(route.tab);
+      setProductView(route.productView);
+      setBlogSubView(route.blogSubView);
+      setSelectedProduct(null);
+    };
+    if (window.location.pathname.replace(/\/+$/, '') === '/admin') {
+      window.history.replaceState({ page: 'admin' }, '', ADMIN_ROUTES.products);
+    }
+    window.addEventListener('popstate', syncFromUrl);
+    return () => window.removeEventListener('popstate', syncFromUrl);
+  }, []);
+
+  const navigateAdmin = (tab, view = 'list') => {
+    const path = tab === 'blog' && view === 'new'
+      ? '/admin/blog/new'
+      : tab === 'products' && view === 'new'
+        ? '/admin/products/new'
+        : ADMIN_ROUTES[tab] || ADMIN_ROUTES.products;
+    if (window.location.pathname !== path) {
+      window.history.pushState({ page: 'admin', tab }, '', path);
+    }
+    setCurrentTab(tab);
+    setProductView(tab === 'products' && view === 'new' ? 'new' : 'list');
+    setBlogSubView(tab === 'blog' && view === 'new' ? 'new' : 'list');
+    setSelectedProduct(null);
+  };
+
   const handleOpenOrder = (orderIdentifier) => {
     setTargetOrderId(orderIdentifier);
-    setCurrentTab('orders');
+    navigateAdmin('orders');
   };
 
   // Data state
@@ -142,16 +191,9 @@ export default function AdminPage({ onBackToStore }) {
       currentTab={currentTab}
       workspaceKey={currentTab === 'products' ? `products:${productView}:${selectedProduct?.id ?? ''}` : currentTab === 'blog' ? `blog:${blogSubView}` : currentTab}
       onSelectTab={(tab) => {
-        if (tab === 'blog' || tab === 'blog-list') {
-          setCurrentTab('blog');
-          setBlogSubView('list');
-        } else if (tab === 'blog-new') {
-          setCurrentTab('blog');
-          setBlogSubView('new');
-        } else {
-          setCurrentTab(tab);
-          setProductView('list');
-        }
+        if (tab === 'blog' || tab === 'blog-list') navigateAdmin('blog');
+        else if (tab === 'blog-new') navigateAdmin('blog', 'new');
+        else navigateAdmin(tab);
       }}
       user={user}
       onLogout={handleLogout}
@@ -167,8 +209,7 @@ export default function AdminPage({ onBackToStore }) {
               isLoading={isProductsLoading}
               onRefresh={loadAdminProducts}
               onAddNewProduct={() => {
-                setSelectedProduct(null);
-                setProductView('new');
+                navigateAdmin('products', 'new');
               }}
               onEditProduct={(prod) => {
                 setSelectedProduct(prod);
@@ -183,12 +224,11 @@ export default function AdminPage({ onBackToStore }) {
               product={productView === 'edit' ? selectedProduct : null}
               allProducts={products}
               onSaveSuccess={() => {
-                setProductView('list');
+                navigateAdmin('products');
                 loadAdminProducts();
               }}
               onCancel={() => {
-                setProductView('list');
-                setSelectedProduct(null);
+                navigateAdmin('products');
               }}
             />
           )}

@@ -40,10 +40,10 @@ export default function AdminLayout({
   ];
 
   return (
-    <div data-admin-shell className="fixed inset-0 flex flex-col overflow-hidden bg-[#faf8f6] text-[#1a1814] antialiased md:flex-row">
+    <div data-admin-shell className="fixed inset-0 flex flex-col overflow-hidden bg-[#faf8f6] text-[#1a1814] antialiased lg:flex-row">
       
       {/* 1. Mobile Top Navigation Bar */}
-      <div className="md:hidden bg-[#141311] text-white px-4 py-3.5 flex items-center justify-between border-b border-black/20 shrink-0 z-40">
+      <div className="lg:hidden bg-[#141311] text-white px-3 sm:px-4 py-3.5 flex items-center justify-between border-b border-black/20 shrink-0 z-40">
         <div className="flex items-center gap-2.5">
           <button
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
@@ -58,7 +58,7 @@ export default function AdminLayout({
           >
             YASRAF
           </span>
-          <span className="text-[9px] uppercase tracking-[0.2em] bg-[#c5a880]/20 text-[#c5a880] px-1.5 py-0.5 rounded-xs font-semibold">
+          <span className="hidden sm:inline-flex text-[9px] uppercase tracking-[0.2em] bg-[#c5a880]/20 text-[#c5a880] px-1.5 py-0.5 rounded-xs font-semibold">
             Atelier
           </span>
         </div>
@@ -74,7 +74,7 @@ export default function AdminLayout({
             className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.14em] text-[#faf8f6] hover:text-[#c5a880] px-2.5 py-1 bg-white/10 rounded-sm transition-colors cursor-pointer"
             title="Open live storefront in new tab"
           >
-            <span>Store</span>
+            <span className="hidden sm:inline">Store</span>
             <ExternalLink size={12} />
           </a>
           <button
@@ -90,8 +90,8 @@ export default function AdminLayout({
 
       {/* 2. Desktop & Mobile Slide-Out Charcoal Sidebar (Fixed left navigation) */}
       <aside className={`
-        fixed inset-y-0 left-0 z-50 flex w-64 min-h-0 flex-col justify-between overflow-y-auto overscroll-y-contain border-r border-[#262320] bg-[#141311] text-[#e5dfd7] transition-transform duration-300 ease-in-out md:static md:shrink-0 md:translate-x-0
-        ${isMobileMenuOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full md:translate-x-0'}
+        fixed inset-y-0 left-0 z-50 flex w-64 min-h-0 flex-col justify-between overflow-y-auto overscroll-y-contain border-r border-[#262320] bg-[#141311] text-[#e5dfd7] transition-transform duration-300 ease-in-out lg:static lg:shrink-0 lg:translate-x-0
+        ${isMobileMenuOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full lg:translate-x-0'}
       `}>
         {/* Brand & Logo Area */}
         <div>
@@ -109,7 +109,7 @@ export default function AdminLayout({
             </div>
             <button
               onClick={() => setIsMobileMenuOpen(false)}
-              className="md:hidden text-[#8c867f] hover:text-white p-1 cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#c5a880]"
+              className="lg:hidden text-[#8c867f] hover:text-white p-1 cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#c5a880]"
               aria-label="Close navigation menu"
             >
               <X size={18} />
@@ -199,7 +199,7 @@ export default function AdminLayout({
           </div>
 
           {/* Mobile-only secondary action links (redundant desktop copies removed) */}
-          <div className="pt-2 border-t border-white/5 flex gap-2 md:hidden">
+          <div className="pt-2 border-t border-white/5 flex gap-2 lg:hidden">
             <a
               href="/"
               target="_blank"
@@ -227,7 +227,7 @@ export default function AdminLayout({
       {isMobileMenuOpen && (
         <div 
           onClick={() => setIsMobileMenuOpen(false)}
-          className="fixed inset-0 bg-black/60 backdrop-blur-xs z-40 md:hidden"
+          className="fixed inset-0 bg-black/60 backdrop-blur-xs z-40 lg:hidden"
         />
       )}
 
@@ -235,7 +235,7 @@ export default function AdminLayout({
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         
         {/* Desktop Sticky Header Bar */}
-        <header className="hidden md:flex h-16 shrink-0 bg-white border-b border-[#ebe6e0] px-8 items-center justify-between z-30">
+        <header className="hidden lg:flex h-16 shrink-0 bg-white border-b border-[#ebe6e0] px-8 items-center justify-between z-30">
           <div className="flex items-center gap-3">
             <span 
               className="text-lg text-[#1a1814] font-normal tracking-wide"
@@ -275,7 +275,7 @@ export default function AdminLayout({
         </header>
 
         {/* Dynamic Page Content (Independent Scroll Container) */}
-        <main ref={workspace} className="mx-auto min-h-0 w-full max-w-[1600px] flex-1 overflow-y-auto overscroll-y-contain p-4 sm:p-6 lg:p-8">
+        <main ref={workspace} className="mx-auto min-h-0 min-w-0 w-full max-w-[1600px] flex-1 overflow-y-auto overflow-x-hidden overscroll-y-contain p-4 sm:p-6 lg:p-8">
           {children}
         </main>
 

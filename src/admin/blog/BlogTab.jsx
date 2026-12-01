@@ -50,7 +50,7 @@ export default function BlogTab({ initialSubView = 'list' }) {
     <div className="space-y-6">
       
       {/* Sub-navigation tabs: All Posts / Add New Post */}
-      <div className="flex items-center gap-2 border-b border-[#e5dfd7] pb-1">
+      <div className="flex flex-wrap items-center gap-2 border-b border-[#e5dfd7] pb-1">
         <button
           type="button"
           onClick={() => {

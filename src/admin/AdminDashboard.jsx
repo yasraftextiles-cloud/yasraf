@@ -314,7 +314,7 @@ export default function AdminDashboard({
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full min-w-[780px] text-left border-collapse">
               <thead>
                 <tr className="border-b border-[#ebe6e0] bg-[#faf8f6] text-[10.5px] uppercase tracking-[0.18em] text-[#524d47] font-semibold select-none">
                   <th className="py-3.5 px-4 w-20">Preview</th>

@@ -443,7 +443,7 @@ export default function OrdersTab({ initialOrderId = null, onClearInitialOrder, 
       ) : (
         <div className="bg-white border border-[#e5dfd7] shadow-xs">
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
+            <table className="w-full min-w-[950px] text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b border-[#e5dfd7] bg-[#faf8f6] text-[10px] uppercase tracking-[0.14em] text-[#8c867f]">
                   <th className="py-3 px-4 font-bold">Order ID</th>

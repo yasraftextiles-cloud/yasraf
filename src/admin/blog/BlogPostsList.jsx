@@ -213,7 +213,7 @@ export default function BlogPostsList({
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full min-w-[760px] text-left border-collapse">
               <thead>
                 <tr className="border-b border-[#e5dfd7] bg-[#faf8f6] text-[11px] uppercase tracking-wider text-[#6b655e] font-bold">
                   <th className="py-3 px-4 w-16">Cover</th>

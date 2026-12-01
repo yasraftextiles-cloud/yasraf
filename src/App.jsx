@@ -15,7 +15,6 @@ import {
 
 import Header from './components/Header';
 import NewArrivals from './components/NewArrivals';
-import SaleCampaign from './components/SaleCampaign';
 import EditorialBanner from './components/EditorialBanner';
 import SignatureEdit from './components/SignatureEdit';
 import TrustBar from './components/TrustBar';
@@ -663,24 +662,6 @@ function AppContent() {
     navigateTo('checkout');
   }, []);
 
-  // Outcome-Driven WhatsApp Channel Popup (Triggered on active scroll engagement, NOT blocking initial paint)
-  useEffect(() => {
-    try {
-      const dismissed = sessionStorage.getItem('yasraf_wa_channel_popup');
-      if (dismissed) return;
-
-      const handleScrollEngagement = () => {
-        if (window.scrollY > 500) {
-          setIsWhatsAppChannelOpen(true);
-          window.removeEventListener('scroll', handleScrollEngagement);
-        }
-      };
-
-      window.addEventListener('scroll', handleScrollEngagement, { passive: true });
-      return () => window.removeEventListener('scroll', handleScrollEngagement);
-    } catch {}
-  }, []);
-
   const wishlistedProducts = products.filter((p) => wishlistIds.includes(p.id));
   const totalCartCount = cartItems.reduce((acc, item) => acc + (parseInt(item.quantity, 10) || 1), 0);
 
@@ -718,13 +699,6 @@ function AppContent() {
         onNavigateHome={() => navigateTo('home')}
         onNavigateCollections={(cat) => navigateTo('collections', cat)}
         onNavigatePage={(page, param) => navigateTo(page, param)}
-      />
-
-      <SaleCampaign
-        products={products}
-        enabled={currentPage === 'home' && !isCartOpen && !isSearchOpen && !isWishlistOpen && !isSizeGuideOpen && !isTrackOrderOpen && !isWhatsAppChannelOpen}
-        onShopSale={() => navigateTo('collections', 'sale')}
-        onSelectProduct={(product) => navigateTo('product', product)}
       />
 
       {/* Main Page Rendering */}
@@ -978,9 +952,7 @@ function AppContent() {
       />
 
       {/* Floating VIP WhatsApp Assistance */}
-      <WhatsAppFloat 
-        onOpenChannelModal={() => setIsWhatsAppChannelOpen(true)}
-      />
+      <WhatsAppFloat />
 
       {/* Modals & Slide Drawers (Lazy Loaded On-Demand) */}
       <ErrorBoundary fallback={null}>
