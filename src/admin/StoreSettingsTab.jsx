@@ -87,10 +87,10 @@ export default function StoreSettingsTab() {
   };
 
   return (
-    <div className="max-w-4xl space-y-8 text-left">
+    <div className="mx-auto w-full min-w-0 max-w-6xl space-y-6 sm:space-y-8 pb-6 text-left">
       
       {/* Header */}
-      <div className="border-b border-[#ebe6e0] pb-3">
+      <div className="border-b border-[#ebe6e0] pb-4">
         <h1 
           className="text-2xl sm:text-3xl text-[#1a1814] font-normal tracking-wide"
           style={{ fontFamily: 'var(--font-family-editorial)' }}
@@ -121,20 +121,20 @@ export default function StoreSettingsTab() {
       <form onSubmit={handleSave} className="space-y-6">
         
         {/* Section 1: WhatsApp Concierge */}
-        <div className="bg-white border border-[#ebe6e0] p-6 shadow-2xs space-y-4">
-          <div className="flex items-center justify-between border-b border-[#ebe6e0] pb-3">
-            <div className="flex items-center gap-2">
+        <div className="min-w-0 bg-white border border-[#ebe6e0] p-4 sm:p-6 shadow-2xs space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 border-b border-[#ebe6e0] pb-3">
+            <div className="flex min-w-0 items-start sm:items-center gap-2">
               <Phone size={17} className="text-[#25D366]" />
               <h2 className="text-[13px] uppercase tracking-[0.16em] font-semibold text-[#1a1814]">
                 VIP WhatsApp Assistance
               </h2>
             </div>
-            <span className="text-[10px] uppercase tracking-[0.14em] bg-[#2c6e56]/10 text-[#2c6e56] px-2 py-0.5 font-medium">
+            <span className="self-start shrink-0 text-[10px] uppercase tracking-[0.14em] bg-[#2c6e56]/10 text-[#2c6e56] px-2 py-0.5 font-medium">
               Confirmed Business Rule
             </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid min-w-0 grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-[11.5px] uppercase tracking-[0.14em] font-medium text-[#1a1814] mb-1.5">
                 WhatsApp Phone Number (International Format)
@@ -145,7 +145,7 @@ export default function StoreSettingsTab() {
                 value={whatsappNumber}
                 onChange={(e) => setWhatsappNumber(e.target.value)}
                 placeholder="923024220514"
-                className="w-full px-3.5 py-2.5 text-[13px] border border-[#ebe6e0] bg-[#faf8f6] font-mono focus:bg-white focus:outline-none focus:border-[#c5a880] focus:ring-1 focus:ring-[#c5a880]/30 transition-all"
+                className="min-w-0 w-full px-3.5 py-2.5 text-[13px] border border-[#ebe6e0] bg-[#faf8f6] font-mono focus:bg-white focus:outline-none focus:border-[#c5a880] focus:ring-1 focus:ring-[#c5a880]/30 transition-all"
               />
               <span className="text-[10.5px] text-[#8c867f] mt-1 block">
                 Digits only without + or spaces (e.g. 923024220514)
@@ -162,27 +162,27 @@ export default function StoreSettingsTab() {
                 value={whatsappDisplay}
                 onChange={(e) => setWhatsappDisplay(e.target.value)}
                 placeholder="+92 302 4220514"
-                className="w-full px-3.5 py-2.5 text-[13px] border border-[#ebe6e0] bg-[#faf8f6] focus:bg-white focus:outline-none focus:border-[#c5a880] focus:ring-1 focus:ring-[#c5a880]/30 transition-all"
+                className="min-w-0 w-full px-3.5 py-2.5 text-[13px] border border-[#ebe6e0] bg-[#faf8f6] focus:bg-white focus:outline-none focus:border-[#c5a880] focus:ring-1 focus:ring-[#c5a880]/30 transition-all"
               />
             </div>
           </div>
         </div>
 
         {/* Section 2: Nationwide Delivery & Charges */}
-        <div className="bg-white border border-[#ebe6e0] p-6 shadow-2xs space-y-4">
-          <div className="flex items-center justify-between border-b border-[#ebe6e0] pb-3">
-            <div className="flex items-center gap-2">
+        <div className="min-w-0 bg-white border border-[#ebe6e0] p-4 sm:p-6 shadow-2xs space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 border-b border-[#ebe6e0] pb-3">
+            <div className="flex min-w-0 items-start sm:items-center gap-2">
               <Truck size={17} className="text-[#c5a880]" />
               <h2 className="text-[13px] uppercase tracking-[0.16em] font-semibold text-[#1a1814]">
                 Shipping Charges & Delivery Timeline
               </h2>
             </div>
-            <span className="text-[10px] uppercase tracking-[0.14em] bg-[#2c6e56]/10 text-[#2c6e56] px-2 py-0.5 font-medium">
+            <span className="self-start shrink-0 text-[10px] uppercase tracking-[0.14em] bg-[#2c6e56]/10 text-[#2c6e56] px-2 py-0.5 font-medium">
               Confirmed Business Rule
             </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid min-w-0 grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-[11.5px] uppercase tracking-[0.14em] font-medium text-[#1a1814] mb-1.5">
                 Standard Shipping Fee (PKR)
@@ -193,7 +193,7 @@ export default function StoreSettingsTab() {
                 required
                 value={shippingFee}
                 onChange={(e) => setShippingFee(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-[13px] border border-[#ebe6e0] bg-[#faf8f6] focus:bg-white focus:outline-none focus:border-[#c5a880] focus:ring-1 focus:ring-[#c5a880]/30 transition-all"
+                className="min-w-0 w-full px-3.5 py-2.5 text-[13px] border border-[#ebe6e0] bg-[#faf8f6] focus:bg-white focus:outline-none focus:border-[#c5a880] focus:ring-1 focus:ring-[#c5a880]/30 transition-all"
               />
             </div>
 
@@ -207,7 +207,7 @@ export default function StoreSettingsTab() {
                 required
                 value={freeShippingThreshold}
                 onChange={(e) => setFreeShippingThreshold(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-[13px] border border-[#ebe6e0] bg-[#faf8f6] focus:bg-white focus:outline-none focus:border-[#c5a880] focus:ring-1 focus:ring-[#c5a880]/30 transition-all"
+                className="min-w-0 w-full px-3.5 py-2.5 text-[13px] border border-[#ebe6e0] bg-[#faf8f6] focus:bg-white focus:outline-none focus:border-[#c5a880] focus:ring-1 focus:ring-[#c5a880]/30 transition-all"
               />
               <span className="text-[10.5px] text-[#8c867f] mt-1 block">
                 Orders equal or exceeding this amount receive Rs. 0 shipping fee.
@@ -224,7 +224,7 @@ export default function StoreSettingsTab() {
               required
               value={deliveryTimeline}
               onChange={(e) => setDeliveryTimeline(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-[13px] border border-[#ebe6e0] bg-[#faf8f6] focus:bg-white focus:outline-none focus:border-[#c5a880] focus:ring-1 focus:ring-[#c5a880]/30 transition-all"
+              className="min-w-0 w-full px-3.5 py-2.5 text-[13px] border border-[#ebe6e0] bg-[#faf8f6] focus:bg-white focus:outline-none focus:border-[#c5a880] focus:ring-1 focus:ring-[#c5a880]/30 transition-all"
             />
           </div>
 
@@ -236,21 +236,21 @@ export default function StoreSettingsTab() {
               rows={2}
               value={shippingText}
               onChange={(e) => setShippingText(e.target.value)}
-              className="w-full p-3 text-[13px] border border-[#ebe6e0] bg-[#faf8f6] focus:bg-white focus:outline-none focus:border-[#c5a880] focus:ring-1 focus:ring-[#c5a880]/30 transition-all"
+              className="min-w-0 w-full p-3 text-[13px] border border-[#ebe6e0] bg-[#faf8f6] focus:bg-white focus:outline-none focus:border-[#c5a880] focus:ring-1 focus:ring-[#c5a880]/30 transition-all"
             />
           </div>
         </div>
 
         {/* Section 3: Returns Policy & Unconfirmed Business Rules */}
-        <div className="bg-white border border-[#ebe6e0] p-6 shadow-2xs space-y-4">
-          <div className="flex items-center justify-between border-b border-[#ebe6e0] pb-3">
-            <div className="flex items-center gap-2">
+        <div className="min-w-0 bg-white border border-[#ebe6e0] p-4 sm:p-6 shadow-2xs space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 border-b border-[#ebe6e0] pb-3">
+            <div className="flex min-w-0 items-start sm:items-center gap-2">
               <RefreshCw size={17} className="text-[#b46146]" />
               <h2 className="text-[13px] uppercase tracking-[0.16em] font-semibold text-[#1a1814]">
                 Exchange & Returns Policy
               </h2>
             </div>
-            <span className="text-[10px] uppercase tracking-[0.14em] bg-[#b46146]/10 text-[#b46146] px-2 py-0.5 font-medium flex items-center gap-1">
+            <span className="self-start shrink-0 text-[10px] uppercase tracking-[0.14em] bg-[#b46146]/10 text-[#b46146] px-2 py-0.5 font-medium flex items-center gap-1">
               <HelpCircle size={10} /> Pending Store Owner Review
             </span>
           </div>
@@ -263,7 +263,7 @@ export default function StoreSettingsTab() {
               rows={3}
               value={returnPolicyText}
               onChange={(e) => setReturnPolicyText(e.target.value)}
-              className="w-full p-3 text-[13px] border border-[#ebe6e0] bg-[#faf8f6] focus:bg-white focus:outline-none focus:border-[#c5a880] focus:ring-1 focus:ring-[#c5a880]/30 transition-all"
+              className="min-w-0 w-full p-3 text-[13px] border border-[#ebe6e0] bg-[#faf8f6] focus:bg-white focus:outline-none focus:border-[#c5a880] focus:ring-1 focus:ring-[#c5a880]/30 transition-all"
             />
             <div className="p-2.5 bg-[#faf8f6] border border-[#ebe6e0] mt-2 text-[11.5px] text-[#67615c]">
               <strong>Review Note:</strong> Currently defaulted to a 7-day exchange window for unwashed/unstitched items. Please review and confirm if this aligns with your store's return logistics.
@@ -272,11 +272,11 @@ export default function StoreSettingsTab() {
         </div>
 
         {/* Save Button */}
-        <div className="flex justify-end">
+        <div className="flex justify-stretch sm:justify-end">
           <button
             type="submit"
             disabled={isSaving}
-            className="admin-btn-primary inline-flex items-center gap-2 h-11 px-6 text-[12px] font-medium uppercase tracking-[0.16em] cursor-pointer"
+            className="admin-btn-primary inline-flex w-full sm:w-auto justify-center items-center gap-2 h-11 px-6 text-[12px] font-medium uppercase tracking-[0.16em] cursor-pointer"
           >
             {isSaving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
             <span>{isSaving ? 'Updating Settings...' : 'Save Store Settings'}</span>
