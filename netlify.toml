@@ -43,11 +43,6 @@
   to = "/.netlify/functions/track-order"
   status = 200
 
-[[redirects]]
-  from = "/.netlify/functions/*"
-  to = "/.netlify/functions/:splat"
-  status = 200
-
 # Single Page Application (SPA) routing rule
 # Ensures direct links like /collections/ready-to-wear, /products/:slug, /about resolve to index.html with HTTP 200
 [[redirects]]
