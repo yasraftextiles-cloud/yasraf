@@ -93,19 +93,19 @@ export default function CollectionsTab() {
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
             placeholder="Collection title (e.g. Eid Luxe Prêt 2026)"
-            className="min-w-0 w-full px-3.5 py-2.5" text-[13px] border border-[#ebe6e0] bg-[#faf8f6] focus:bg-white focus:outline-none focus:border-[#c5a880] focus:ring-1 focus:ring-[#c5a880]/30 transition-all"
+            className="min-w-0 w-full px-3.5 py-2.5 text-[13px] border border-[#ebe6e0] bg-[#faf8f6] focus:bg-white focus:outline-none focus:border-[#c5a880] focus:ring-1 focus:ring-[#c5a880]/30 transition-all"
           />
           <input
             type="text"
             value={newBadge}
             onChange={(e) => setNewBadge(e.target.value)}
             placeholder="Badge (e.g. HOT, LUXE)"
-            className="min-w-0 w-full px-3.5 py-2.5" text-[13px] border border-[#ebe6e0] bg-[#faf8f6] focus:bg-white focus:outline-none focus:border-[#c5a880] focus:ring-1 focus:ring-[#c5a880]/30 transition-all"
+            className="min-w-0 w-full px-3.5 py-2.5 text-[13px] border border-[#ebe6e0] bg-[#faf8f6] focus:bg-white focus:outline-none focus:border-[#c5a880] focus:ring-1 focus:ring-[#c5a880]/30 transition-all"
           />
           <button
             type="submit"
             disabled={isSaving}
-            className="admin-btn-primary h-11 w-full sm:col-span-2 xl:col-span-1 xl:w-auto px-5" text-[11.5px] uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer"
+            className="admin-btn-primary h-11 w-full sm:col-span-2 xl:col-span-1 xl:w-auto px-5 text-[11.5px] uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer"
           >
             {isSaving ? <Loader2 size={14} className="animate-spin" /> : <Plus size={15} />}
             <span>Add Edit</span>
