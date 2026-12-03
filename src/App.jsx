@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
 import './App.css';
 import { PRODUCTS as DEFAULT_PRODUCTS } from './data/products';
-import { getStorefrontNav, getMarkdownPercent } from './data/categories';
+import { getStorefrontNav, getMarkdownPercent, matchesCategory } from './data/categories';
 import { getProducts, isSupabaseConfigured } from './services/supabaseService';
 
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { ShippingConfigProvider, useShippingConfig } from './context/ShippingConfigContext.jsx';
 import { 
   fetchCustomerCart, 
   syncCustomerCart, 
@@ -28,6 +29,7 @@ const CollectionsPage = lazy(() => import('./pages/CollectionsPage'));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
 const ContactPage = lazy(() => import('./pages/ContactPage'));
 const ShippingPolicyPage = lazy(() => import('./pages/ShippingPolicyPage'));
+const FAQPage = lazy(() => import('./pages/FAQPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 const BlogPage = lazy(() => import('./pages/BlogPage'));
 const BlogPostPage = lazy(() => import('./pages/BlogPostPage'));
@@ -42,7 +44,7 @@ const ResetPasswordPage = lazy(() => import('./pages/auth/ResetPasswordPage'));
 const AuthCallbackPage = lazy(() => import('./pages/auth/AuthCallbackPage'));
 const AccountPage = lazy(() => import('./pages/account/AccountPage'));
 
-import { updateDocumentSeo, findProductBySlug, getProductSlug } from './utils/seo';
+import { updateDocumentSeo, findProductBySlug, getProductSlug, normalizeCollectionSlug, isValidSeoSlug, COLLECTION_SEO_DATA } from './utils/seo';
 
 import CartDrawer from './components/CartDrawer';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -63,6 +65,7 @@ const WhatsAppChannelModal = lazy(() => import('./components/WhatsAppChannelModa
 import { Check } from 'lucide-react';
 
 function AppContent() {
+  const shippingConfig = useShippingConfig();
   const { user, profile, lastMergedUserIdRef } = useAuth();
 
   // Support custom product images updated by user
@@ -110,10 +113,14 @@ function AppContent() {
   const [searchQuery, setSearchQuery] = useState('');
 
   // Page Routing State ('home' | 'product' | 'collections' | 'about' | 'contact' | 'shipping' | 'login' | 'register' | 'forgot-password' | 'reset-password' | 'auth-callback' | 'account' | 'admin' | 'blog' | 'blog-post')
-  const [currentPage, setCurrentPage] = useState('home');
+  const [currentPage, setCurrentPage] = useState(() =>
+    typeof window !== 'undefined' && (window.location.pathname !== '/' || window.location.hash)
+      ? 'catalog-loading' : 'home');
+  const [routeReady, setRouteReady] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [selectedBlogSlug, setSelectedBlogSlug] = useState(null);
   const [selectedBlogPost, setSelectedBlogPost] = useState(null);
+  const handleBlogNotFound = useCallback(() => setCurrentPage('404'), []);
   const [accountParams, setAccountParams] = useState({ tab: 'overview', orderId: null });
   const [redirectAfterLogin, setRedirectAfterLogin] = useState(null);
 
@@ -413,7 +420,7 @@ function AppContent() {
       const slug = getProductSlug(prod);
       window.history.pushState({ page: 'product', id: prod.id, slug }, '', `/products/${slug}`);
     } else if (page === 'collections') {
-      const cat = param || 'all';
+      const cat = normalizeCollectionSlug(param || 'all');
       setActiveCategory(cat);
       const path = cat === 'all' ? '/collections' : `/collections/${cat}`;
       window.history.pushState({ page: 'collections', category: cat }, '', path);
@@ -431,6 +438,8 @@ function AppContent() {
       window.history.pushState({ page: 'contact' }, '', '/contact');
     } else if (page === 'shipping') {
       window.history.pushState({ page: 'shipping' }, '', '/shipping');
+    } else if (page === 'faq') {
+      window.history.pushState({ page: 'faq' }, '', '/faq');
     } else if (page === 'blog') {
       setSelectedBlogSlug(null);
       setSelectedBlogPost(null);
@@ -440,6 +449,8 @@ function AppContent() {
       setSelectedBlogSlug(slug);
       if (param && typeof param === 'object') {
         setSelectedBlogPost(param);
+      } else {
+        setSelectedBlogPost(null);
       }
       window.history.pushState({ page: 'blog-post', slug }, '', `/blog/${slug}`);
     } else if (page === 'login') {
@@ -523,10 +534,21 @@ function AppContent() {
       // 4. Collections: /collections or /collections/:category or hash #collections/...
       if (pathname === '/collections' || pathname.startsWith('/collections/') || hash === 'collections' || hash.startsWith('collections/')) {
         let cat = 'all';
-        if (pathname.startsWith('/collections/')) {
-          cat = decodeURIComponent(pathname.replace(/^\/collections\//, ''));
-        } else if (hash.startsWith('collections/')) {
-          cat = decodeURIComponent(rawHash.replace(/^collections\//i, ''));
+        try {
+          if (pathname.startsWith('/collections/')) {
+            cat = decodeURIComponent(pathname.replace(/^\/collections\//, ''));
+          } else if (hash.startsWith('collections/')) {
+            cat = decodeURIComponent(rawHash.replace(/^collections\//i, ''));
+          }
+        } catch {
+          setCurrentPage('404');
+          return;
+        }
+        cat = normalizeCollectionSlug(cat);
+        if (!isValidSeoSlug(cat) || (!catalogPending && !Object.hasOwn(COLLECTION_SEO_DATA, cat) &&
+            !products.some(product => matchesCategory(product, cat)))) {
+          setCurrentPage('404');
+          return;
         }
         setActiveCategory(cat || 'all');
         setCurrentPage('collections');
@@ -544,6 +566,10 @@ function AppContent() {
       }
       if (pathname === '/shipping' || hash === 'shipping') {
         setCurrentPage('shipping');
+        return;
+      }
+      if (pathname === '/faq' || hash === 'faq') {
+        setCurrentPage('faq');
         return;
       }
       if (pathname === '/checkout' || hash === 'checkout') {
@@ -588,6 +614,7 @@ function AppContent() {
     };
 
     handleUrlChange();
+    setRouteReady(true);
     window.addEventListener('popstate', handleUrlChange);
     window.addEventListener('hashchange', handleUrlChange);
     return () => {
@@ -613,14 +640,23 @@ function AppContent() {
 
   // Synchronize dynamic SEO metadata, canonicals, robots, and JSON-LD on route changes
   useEffect(() => {
+    // Preserve the correct initial server metadata until the live client
+    // route and its data have been resolved. Never apply the home canonical
+    // temporarily to a product or journal URL.
+    if (!routeReady || currentPage === 'catalog-loading' ||
+        (currentPage === 'blog-post' && selectedBlogPost?.slug !== selectedBlogSlug) ||
+        (currentPage === 'collections' && catalogPending)) return;
     updateDocumentSeo({
       page: currentPage,
       product: selectedProduct,
       category: activeCategory,
       currency,
-      blogPost: selectedBlogPost
+      blogPost: selectedBlogPost,
+      shippingConfig,
+      collectionIndexable: currentPage !== 'collections' ||
+        products.some(product => matchesCategory(product, activeCategory))
     });
-  }, [currentPage, selectedProduct, activeCategory, currency, selectedBlogPost]);
+  }, [routeReady, currentPage, selectedProduct, activeCategory, currency, selectedBlogPost, selectedBlogSlug, catalogPending, products, shippingConfig]);
 
   // Login Success Callback preserving destination
   const handleLoginSuccess = (targetOverride = null, authUser = null) => {
@@ -912,6 +948,8 @@ function AppContent() {
             />
           )}
 
+          {currentPage === 'faq' && <FAQPage />}
+
           {/* Dedicated Atelier Blog Overview Page */}
           {currentPage === 'blog' && (
             <BlogPage
@@ -927,7 +965,7 @@ function AppContent() {
               onNavigateHome={() => navigateTo('home')}
               onNavigateBlog={() => navigateTo('blog')}
               onNavigatePost={(slug) => navigateTo('blog-post', slug)}
-              onNotFound={() => setCurrentPage('404')}
+              onNotFound={handleBlogNotFound}
             />
           )}
 
@@ -1070,7 +1108,9 @@ function AppContent() {
 export default function App() {
   return (
     <AuthProvider>
-      <AppContent />
+      <ShippingConfigProvider>
+        <AppContent />
+      </ShippingConfigProvider>
     </AuthProvider>
   );
 }

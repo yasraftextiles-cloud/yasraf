@@ -9,8 +9,9 @@ export const BRAND_CONFIG = {
   tagline: 'Elegance in Every Stitch',
   subTagline: "Premium Women's Clothing in Pakistan",
   currencyBase: 'PKR',
-  freeShippingThreshold: 4990,
-  standardShippingFee: 250,
+  // Fallbacks mirror the confirmed production shipping_config row.
+  freeShippingThreshold: 10000,
+  standardShippingFee: 200,
 
   // --------------------------------------------------------------------------
   // WHATSAPP CONFIGURATION

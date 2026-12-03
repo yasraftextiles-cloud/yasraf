@@ -18,5 +18,9 @@ Disallow: /register
 Disallow: /forgot-password
 Disallow: /reset-password
 Disallow: /auth/
+Disallow: /auth-callback
+Disallow: /checkout
+Disallow: /__spa-shell.html
+Disallow: /.netlify/
 
 Sitemap: https://yasraftextiles.com/sitemap.xml

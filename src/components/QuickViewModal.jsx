@@ -13,6 +13,8 @@ import {
 import { CURRENCIES } from '../data/products';
 import { BRAND_CONFIG } from '../data/brandConfig';
 import { WhatsAppIcon } from './SocialIcons';
+import { useShippingConfig } from '../context/ShippingConfigContext.jsx';
+import { findCatalogVariant, getVariantDisplayPrice } from '../utils/variantPricing.js';
 
 export default function QuickViewModal({
   product,
@@ -31,6 +33,7 @@ export default function QuickViewModal({
   const [selectedSize, setSelectedSize] = useState(product?.sizes ? product.sizes[0] : 'Standard');
   const [quantity, setQuantity] = useState(1);
   const [addedSuccess, setAddedSuccess] = useState(false);
+  const { freeShippingThreshold } = useShippingConfig();
 
   useEffect(() => {
     if (product) {
@@ -44,18 +47,25 @@ export default function QuickViewModal({
   if (!isOpen || !product) return null;
 
   const curr = CURRENCIES[currency] || CURRENCIES.PKR;
-  const convertedPrice = Math.round(product.price * curr.rate).toLocaleString();
-  const convertedOriginal = product.originalPrice 
+  const selectedColor = product.colors?.[0]?.name || product.colors?.[0] || 'Standard';
+  const matchedVariant = findCatalogVariant(product, selectedSize, selectedColor);
+  const displayPrice = getVariantDisplayPrice(product, matchedVariant);
+  const convertedPrice = Math.round(displayPrice * curr.rate).toLocaleString();
+  const convertedOriginal = Number(product.originalPrice) > displayPrice
     ? Math.round(product.originalPrice * curr.rate).toLocaleString() 
     : null;
 
-  const discountPercent = product.originalPrice 
-    ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100) 
+  const discountPercent = convertedOriginal
+    ? Math.round(((product.originalPrice - displayPrice) / product.originalPrice) * 100)
     : null;
 
   const handleAdd = () => {
     onAddToCart({
       ...product,
+      price: displayPrice,
+      variantId: matchedVariant?.id || null,
+      sku: matchedVariant?.sku || product.sku,
+      selectedColor,
       image: activeImage,
       selectedSize,
       quantity
@@ -70,6 +80,10 @@ export default function QuickViewModal({
     if (onDirectBuyNow) {
       onDirectBuyNow({
         ...product,
+        price: displayPrice,
+        variantId: matchedVariant?.id || null,
+        sku: matchedVariant?.sku || product.sku,
+        selectedColor,
         image: activeImage,
         selectedSize,
         quantity
@@ -79,7 +93,7 @@ export default function QuickViewModal({
     }
   };
 
-  const whatsAppUrl = BRAND_CONFIG.getWhatsAppOrderUrl(product, selectedSize);
+  const whatsAppUrl = BRAND_CONFIG.getWhatsAppOrderUrl({ ...product, price: displayPrice }, selectedSize, selectedColor);
 
   // Clean Related products (3 max)
   const relatedProducts = (allProducts || [])
@@ -511,7 +525,7 @@ export default function QuickViewModal({
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                 <Truck size={15} style={{ color: '#c5a880', flexShrink: 0 }} />
-                <span><strong>Nationwide Delivery:</strong> 2–4 business days across Pakistan (Free above Rs. {BRAND_CONFIG.freeShippingThreshold.toLocaleString()})</span>
+                <span><strong>Nationwide Delivery:</strong> Delivery across Pakistan (Free on orders of Rs. {freeShippingThreshold.toLocaleString('en-PK')} or more)</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                 <RefreshCw size={15} style={{ color: '#c5a880', flexShrink: 0 }} />

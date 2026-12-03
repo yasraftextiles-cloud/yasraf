@@ -4,7 +4,8 @@ import {
   Gift, Tag, Truck, Check, Sparkles 
 } from 'lucide-react';
 import { CURRENCIES } from '../data/products';
-import { BRAND_CONFIG } from '../data/brandConfig';
+import { useShippingConfig } from '../context/ShippingConfigContext.jsx';
+import { shippingForSubtotal } from '../utils/shippingConfig.js';
 import './CartDrawer.css';
 
 // Safe attribute extractors to prevent "Objects are not valid as a React child" crashes
@@ -80,6 +81,7 @@ export default function CartDrawer({
   const [appliedDiscount, setAppliedDiscount] = useState(0); // decimal 0.10 for 10%
   const [promoMessage, setPromoMessage] = useState(null);
   const [giftWrap, setGiftWrap] = useState(false);
+  const shippingConfig = useShippingConfig();
 
   // Close on Escape key
   useEffect(() => {
@@ -105,10 +107,10 @@ export default function CartDrawer({
     const q = Math.max(1, parseInt(item?.quantity, 10) || 1);
     return acc + (p * q);
   }, 0);
-  const freeShippingThresholdPKR = BRAND_CONFIG.freeShippingThreshold || 4990;
+  const freeShippingThresholdPKR = shippingConfig.freeShippingThreshold;
   const isFreeShipping = subtotalPKR >= freeShippingThresholdPKR;
   const amountNeededForFree = Math.max(0, freeShippingThresholdPKR - subtotalPKR);
-  const shippingFeePKR = isFreeShipping || safeCartItems.length === 0 ? 0 : (BRAND_CONFIG.standardShippingFee || 250);
+  const shippingFeePKR = shippingForSubtotal(subtotalPKR, safeCartItems.length, shippingConfig);
   const giftWrapFeePKR = giftWrap && safeCartItems.length > 0 ? 350 : 0;
   const discountAmountPKR = Math.round(subtotalPKR * (Number(appliedDiscount) || 0));
   const grandTotalPKR = Math.max(0, subtotalPKR - discountAmountPKR + shippingFeePKR + giftWrapFeePKR);

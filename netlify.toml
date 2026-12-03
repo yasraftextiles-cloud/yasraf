@@ -43,11 +43,71 @@
   to = "/.netlify/functions/track-order"
   status = 200
 
-# Single Page Application (SPA) routing rule
-# Ensures direct links like /collections/ready-to-wear, /products/:slug, /about resolve to index.html with HTTP 200
+# Public SEO endpoints. The sitemap is always live, including newly published
+# catalogue and journal entries without a redeploy.
+[[redirects]]
+  from = "/sitemap.xml"
+  to = "/.netlify/functions/sitemap"
+  status = 200
+  force = true
+
+# Initial HTML for public routes, served to every visitor. Unforced product
+# rewrites preserve existing product image files under /products/.
+[[redirects]]
+  from = "/products/:slug"
+  to = "/.netlify/functions/seo-page?kind=product&slug=:slug"
+  status = 200
+
+[[redirects]]
+  from = "/product/:slug"
+  to = "/.netlify/functions/seo-page?kind=product&slug=:slug&legacy=1"
+  status = 200
+
+[[redirects]]
+  from = "/blog/:slug"
+  to = "/.netlify/functions/seo-page?kind=blog-post&slug=:slug"
+  status = 200
+
+[[redirects]]
+  from = "/blog"
+  to = "/.netlify/functions/seo-page?kind=blog"
+  status = 200
+
+[[redirects]]
+  from = "/collections/:slug"
+  to = "/.netlify/functions/seo-page?kind=collections&slug=:slug"
+  status = 200
+
+[[redirects]]
+  from = "/collections"
+  to = "/.netlify/functions/seo-page?kind=collections"
+  status = 200
+
+[[redirects]]
+  from = "/about"
+  to = "/.netlify/functions/seo-page?kind=about"
+  status = 200
+
+[[redirects]]
+  from = "/contact"
+  to = "/.netlify/functions/seo-page?kind=contact"
+  status = 200
+
+[[redirects]]
+  from = "/shipping"
+  to = "/.netlify/functions/seo-page?kind=shipping"
+  status = 200
+
+[[redirects]]
+  from = "/faq"
+  to = "/.netlify/functions/seo-page?kind=faq"
+  status = 200
+
+# Utility/auth/client routes retain the SPA shell without an indexable home
+# snapshot. The site's existing React routing and checkout remain unchanged.
 [[redirects]]
   from = "/*"
-  to = "/index.html"
+  to = "/__spa-shell.html"
   status = 200
 
 # High-Performance Caching for Immutable Static Assets
@@ -65,11 +125,6 @@
   for = "/*.webp"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
-
-[[headers]]
-  for = "/products/*"
-  [headers.values]
-    Cache-Control = "public, max-age=2592000, stale-while-revalidate=86400"
 
 # Security & Performance Headers
 [[headers]]

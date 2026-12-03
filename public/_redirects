@@ -1,6 +1,2 @@
-# API and Function endpoints must precede SPA wildcard catch-all
-/api/checkout               /.netlify/functions/checkout       200
-/api/track                  /.netlify/functions/track-order    200
-
-# Single Page Application wildcard fallback
-/*                          /index.html                        200
+# All routing is centralized in netlify.toml. Do not add an SPA wildcard
+# here: Netlify evaluates this file first, which would shadow SEO rewrites.

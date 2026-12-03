@@ -1,8 +1,12 @@
 import React from 'react';
 import { ArrowLeft, Truck, RefreshCw, ShieldCheck, CheckCircle2, Clock, Phone, AlertCircle } from 'lucide-react';
 import { BRAND_CONFIG } from '../data/brandConfig';
+import { useShippingConfig } from '../context/ShippingConfigContext.jsx';
 
 export default function ShippingPolicyPage({ onBackToHome, onOpenConcierge }) {
+  const { freeShippingThreshold, standardShippingFee } = useShippingConfig();
+  const thresholdText = freeShippingThreshold.toLocaleString('en-PK');
+  const feeText = standardShippingFee.toLocaleString('en-PK');
   return (
     <div className="w-full bg-[#ffffff] min-h-screen text-[#1a1814] pt-24 sm:pt-28 pb-20 select-none">
       
@@ -47,7 +51,7 @@ export default function ShippingPolicyPage({ onBackToHome, onOpenConcierge }) {
                 Complimentary Shipping
               </h4>
               <p className="text-[12px] text-[#67615c] leading-relaxed">
-                Free courier delivery on orders above Rs. 4,990 nationwide.
+                Free courier delivery on orders of Rs. {thresholdText} or more nationwide.
               </p>
             </div>
           </div>
@@ -144,7 +148,7 @@ export default function ShippingPolicyPage({ onBackToHome, onOpenConcierge }) {
           </div>
 
           <div className="p-4 bg-[#fbfaf8] border-l-2 border-[#c5a880] text-[12px] text-[#67615c] leading-relaxed">
-            <strong>Standard Shipping Fee:</strong> Orders valued under Rs. 4,990 are charged a flat delivery fee of Rs. 250 anywhere in Pakistan. Orders over Rs. 4,990 qualify automatically for <strong>Free Standard Shipping</strong>.
+            <strong>Standard Shipping Fee:</strong> Orders valued under Rs. {thresholdText} are charged a flat delivery fee of Rs. {feeText} anywhere in Pakistan. Orders of Rs. {thresholdText} or more qualify automatically for <strong>Free Standard Shipping</strong>.
           </div>
         </section>
 

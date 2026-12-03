@@ -45,12 +45,12 @@ CREATE TABLE IF NOT EXISTS public.store_settings (
 ALTER TABLE public.store_settings ENABLE ROW LEVEL SECURITY;
 
 -- Seed default confirmed store rules:
--- Rs. 250 standard, free over Rs. 4,990; COD only; all 7 Pakistan territories; 2-4 working days
+-- Rs. 200 standard, free at Rs. 10,000 or more; COD only; all 7 Pakistan territories; 2-4 working days
 INSERT INTO public.store_settings (key, value, description)
 VALUES 
   ('shipping_config', '{
-    "standard_fee": 250,
-    "free_shipping_threshold": 4990,
+    "standard_fee": 200,
+    "free_shipping_threshold": 10000,
     "supported_provinces": [
       "Punjab",
       "Sindh",
@@ -420,8 +420,8 @@ BEGIN
   SELECT value INTO v_shipping_config FROM public.store_settings WHERE key = 'shipping_config';
   SELECT value INTO v_payment_config FROM public.store_settings WHERE key = 'payment_config';
   
-  v_std_shipping := coalesce((v_shipping_config->>'standard_fee')::NUMERIC, 250);
-  v_free_thresh := coalesce((v_shipping_config->>'free_shipping_threshold')::NUMERIC, 4990);
+  v_std_shipping := coalesce((v_shipping_config->>'standard_fee')::NUMERIC, 200);
+  v_free_thresh := coalesce((v_shipping_config->>'free_shipping_threshold')::NUMERIC, 10000);
   v_allowed_provinces := coalesce(v_shipping_config->'supported_provinces', '[]'::jsonb);
   v_est_delivery := coalesce(v_shipping_config->>'delivery_timeline', '2 - 4 Working Days (via TCS / Leopards Express)');
   v_allowed_methods := coalesce(v_payment_config->'enabled_methods', '["cod"]'::jsonb);

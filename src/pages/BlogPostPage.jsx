@@ -246,7 +246,7 @@ export default function BlogPostPage({
         {/* Main Article Content (Rendered with luxury typography & sanitized) */}
         <div className="bg-white p-6 sm:p-12 lg:p-16 border border-[#e5dfd7] shadow-xs mb-12">
           <div 
-            className="prose prose-stone max-w-none text-[#2a2622] leading-relaxed text-base sm:text-[17px] space-y-6"
+            className="yasraf-article-content prose prose-stone max-w-none text-[#2a2622] leading-relaxed text-base sm:text-[17px] space-y-6"
             style={{
               fontFamily: 'system-ui, -apple-system, sans-serif'
             }}

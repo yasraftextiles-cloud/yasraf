@@ -120,9 +120,9 @@ export async function getBlogPostBySlug(slug, allowDraft = false) {
       }
 
       const { data, error } = await query.maybeSingle();
-      if (!error && data) {
-        return data;
-      }
+      // A successful lookup with no row is an unpublished/deleted article,
+      // not a network outage. Do not resurrect old seed/cache entries.
+      if (!error) return data || null;
     } catch (err) {
       console.warn('[blogService] Fetch by slug error:', err);
     }

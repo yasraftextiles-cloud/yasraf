@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ArrowRight, Sparkles, Check } from 'lucide-react';
 import { InstagramIcon, FacebookIcon, TikTokIcon, SnapchatIcon, WhatsAppIcon } from './SocialIcons';
 import { BRAND_CONFIG } from '../data/brandConfig';
+import { BRAND_SUMMARY } from '../data/seoContent.js';
 import './Footer.css';
 
 export default function Footer({ 
@@ -127,7 +128,7 @@ export default function Footer({
               {BRAND_CONFIG.subTagline}
             </span>
             <p style={{ fontSize: '0.84rem', color: '#9c978f', lineHeight: 1.65, marginBottom: '1.5rem' }}>
-              Yasraf Clothing is Pakistan’s distinguished women’s fashion atelier, celebrating timeless Eastern silhouettes, refined craftsmanship, and contemporary ready-to-wear luxury.
+              {BRAND_SUMMARY}
             </p>
             <div className="footer-social-row">
               <a 
@@ -265,6 +266,15 @@ export default function Footer({
                   className="hover:text-white transition-colors"
                 >
                   Client Concierge & Contact
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/faq"
+                  onClick={(e) => { e.preventDefault(); onNavigatePage && onNavigatePage('faq'); }}
+                  className="hover:text-white transition-colors"
+                >
+                  Frequently Asked Questions
                 </a>
               </li>
               <li>

@@ -1,0 +1,191 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { normalizeProduct } from '../src/utils/normalizeProduct.js';
+import { getPublicProductFacts } from '../src/utils/publicProductFacts.js';
+import { getSeoMetadata, getProductJsonLd } from '../src/utils/seo.js';
+import { buildSitemapXml, sitemapEntries } from '../server/seo/sitemap.js';
+import { makeSeoPageHandler, makeSitemapHandler } from '../server/seo/handlers.js';
+import { createPublicData, resolvePublicConfig } from '../server/seo/publicData.js';
+import { sanitizeEditorialHtml } from '../server/seo/render.js';
+import { normalizeShippingConfig, shippingForSubtotal } from '../src/utils/shippingConfig.js';
+import { variantPricingState, syncBasePrice, variantPriceForSave, getDefaultDisplayPrice } from '../src/utils/variantPricing.js';
+
+const template = '<!doctype html><html><head><title>Home</title>' +
+  '<meta name="description" content="home"><link rel="canonical" href="https://yasraftextiles.com/">' +
+  '<script id="dynamic-jsonld" type="application/ld+json">{"@type":"Organization"}</script>' +
+  '<script type="module" src="/assets/app.js"></script></head><body><div id="root"></div></body></html>';
+
+const product = normalizeProduct({
+  id: 'yas-demo', slug: 'garden-dress', title: 'Garden Dress', category: 'ready-to-wear',
+  category_label: 'Ready to Wear', is_published: true, price: 2699,
+  original_price: 2999, description: 'A genuine floral printed shirt and coordinated trousers.',
+  images: ['/products/dress.webp', '/products/back.webp'],
+  fabric: 'Slub Silk', sizes: ['S', 'M', 'L'], colors: [{ name: 'Green' }],
+  includes: 'Embroidered Shirt (3.15m), Silk Dupatta (2.5m), Dyed Trouser (2.5m)',
+  updated_at: '2026-11-20T08:00:00Z',
+  product_variants: [{ size: 'S', color: 'Green', price: 2699, stock: 2, updated_at: '2026-11-21T08:00:00Z' }]
+});
+
+const post = {
+  title: 'Choosing a Pakistani suit', slug: 'choosing-a-pakistani-suit',
+  status: 'published', excerpt: 'A guide to choosing a coordinated outfit.',
+  content_html: '<h2>How to choose</h2><p>Start with your size.</p><table><tr><th>Size</th><td>S</td></tr></table>',
+  author_name: 'YASRAF Atelier Editorial',
+  published_at: '2026-11-22T10:00:00Z', updated_at: '2026-11-23T10:00:00Z'
+};
+
+const api = {
+  listProducts: async () => [product],
+  listPosts: async () => [post],
+  findProduct: async slug => [product.slug, product.id].includes(slug) ? product : null,
+  findPost: async slug => slug === post.slug ? post : null,
+  getShippingConfig: async () => normalizeShippingConfig({ free_shipping_threshold: 10000, standard_fee: 200 })
+};
+
+const request = path => new Request('https://yasraftextiles.com' + path);
+
+test('sitemap uses only live published canonical URLs and genuine modification dates', () => {
+  const xml = buildSitemapXml({
+    products: [product, { ...product, slug: 'draft-dress', isPublished: false }, product],
+    posts: [post, { ...post, slug: 'draft-article', status: 'draft' }]
+  });
+  assert.match(xml, /products\/garden-dress/);
+  assert.match(xml, /blog\/choosing-a-pakistani-suit/);
+  assert.doesNotMatch(xml, /draft-dress|draft-article|\/admin|\/checkout/);
+  assert.equal((xml.match(/products\/garden-dress/g) || []).length, 1);
+  assert.match(xml, /2026-11-21T08:00:00.000Z/);
+  assert.doesNotMatch(xml, /changefreq|priority/);
+  const entries = sitemapEntries({ products: [product], posts: [post] });
+  assert.ok(entries.some(x => x.loc.endsWith('/faq')));
+  assert.ok(entries.some(x => x.loc.endsWith('/collections/ready-to-wear')));
+  assert.ok(!entries.some(x => x.loc.endsWith('/collections/unstitched')));
+});
+
+test('public product HTML has unique canonical, real content and one schema before JS', async () => {
+  const handler = makeSeoPageHandler({ template, api });
+  const res = await handler(request('/products/garden-dress?kind=blog&slug=wrong'));
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  assert.match(html, /<title>Garden Dress \| Ready to Wear \| YASRAF Textiles<\/title>/);
+  assert.match(html, /<link rel="canonical" href="https:\/\/yasraftextiles.com\/products\/garden-dress">/);
+  assert.match(html, /<h1>Garden Dress<\/h1>/);
+  assert.match(html, /A genuine floral printed shirt/);
+  assert.match(html, /"price":2699/);
+  assert.match(html, /"availability":"https:\/\/schema.org\/InStock"/);
+  assert.match(html, /"@type":"BreadcrumbList"/);
+  assert.equal((html.match(/type="application\/ld\+json"/g) || []).length, 1);
+  assert.match(html, /src="\/assets\/app.js"/);
+  assert.doesNotMatch(html, /Embroidered Shirt \(3.15m\)/);
+});
+
+test('blog HTML contains real article, safe formatted table, and canonical article schema', async () => {
+  const res = await makeSeoPageHandler({ template, api })(request('/blog/' + post.slug));
+  const html = await res.text();
+  assert.equal(res.status, 200);
+  assert.match(html, /<h1>Choosing a Pakistani suit<\/h1>/);
+  assert.match(html, /<h2>How to choose<\/h2>/);
+  assert.match(html, /<table>/);
+  assert.match(html, /"@type":"BlogPosting"/);
+  assert.match(html, /"dateModified":"2026-11-23T10:00:00Z"/);
+});
+
+test('missing public product/blog and unknown collections respond with true 404', async () => {
+  const handler = makeSeoPageHandler({ template, api });
+  for (const path of ['/products/missing', '/blog/no-such-article', '/collections/constructor']) {
+    const res = await handler(request(path));
+    assert.equal(res.status, 404);
+    assert.match(res.headers.get('x-robots-tag'), /noindex/);
+    assert.match(await res.text(), /Page not found/);
+  }
+});
+
+test('legacy product ID and collection alias resolve to the canonical URL', async () => {
+  const handler = makeSeoPageHandler({ template, api });
+  const res = await handler(request('/product/yas-demo'));
+  assert.equal(res.status, 301);
+  assert.equal(res.headers.get('location'), 'https://yasraftextiles.com/products/garden-dress');
+  const alias = await handler(request('/collections/winter'));
+  assert.equal(alias.status, 301);
+  assert.equal(alias.headers.get('location'), 'https://yasraftextiles.com/collections/winter-collection');
+});
+
+test('internal function rewrite works; empty known categories are not indexable', async () => {
+  const handler = makeSeoPageHandler({ template, api });
+  const rewritten = await handler(request('/.netlify/functions/seo-page?kind=product&slug=garden-dress'));
+  assert.equal(rewritten.status, 200);
+  assert.match(await rewritten.text(), /Garden Dress/);
+  const empty = await handler(request('/collections/unstitched'));
+  assert.equal(empty.status, 200);
+  assert.match(empty.headers.get('x-robots-tag'), /noindex/);
+});
+
+test('temporary data failure returns 503, not a false 404 or empty success sitemap', async () => {
+  const unavailable = { ...api, listProducts: async () => { throw Error('temporary'); }, findProduct: async () => { throw Error('temporary'); } };
+  const sitemap = await makeSitemapHandler({ api: unavailable })(request('/sitemap.xml'));
+  assert.equal(sitemap.status, 503);
+  const page = await makeSeoPageHandler({ template, api: unavailable })(request('/products/garden-dress'));
+  assert.equal(page.status, 503);
+  assert.match(await page.text(), /src="\/assets\/app.js"/);
+});
+
+test('FAQ answers, about brand and shipping policy are present in initial HTML', async () => {
+  const handler = makeSeoPageHandler({ template, api });
+  const faq = await handler(request('/faq'));
+  const faqHtml = await faq.text();
+  assert.equal(faq.status, 200);
+  assert.match(faqHtml, /Which sizes are available/);
+  assert.match(faqHtml, /"@type":"FAQPage"/);
+  assert.match(faqHtml, /Rs\. 10,000 or more/);
+  assert.match(faqHtml, /standard fee is Rs\. 200/);
+  const about = await handler(request('/about'));
+  assert.match(await about.text(), /own manufacturing unit/);
+  const shipping = await handler(request('/shipping'));
+  assert.match(await shipping.text(), /Rs\. 10,000 or more/);
+});
+
+test('metadata and structured data use real product price, image, sizes and stock', () => {
+  const schema = getProductJsonLd(product);
+  assert.equal(schema.offers.price, 2699);
+  assert.equal(schema.offers.priceCurrency, 'PKR');
+  assert.equal(schema.image.length, 2);
+  assert.deepEqual(schema.size, ['S', 'M', 'L']);
+  assert.ok(!schema.aggregateRating);
+  const out = getProductJsonLd({ ...product, inStock: false });
+  assert.match(out.offers.availability, /OutOfStock/);
+  assert.equal(getSeoMetadata({ page: 'catalog-loading' }), null);
+  assert.match(getSeoMetadata({ page: 'blog-post', blogPost: { ...post, status: 'draft' } }).robots, /noindex/);
+});
+
+test('editorial HTML sanitizer preserves editorial content and rejects non-content markup', () => {
+  const html = sanitizeEditorialHtml('<h2>Heading</h2><table><tr><td>Value</td></tr></table><script>not-content</script><img src="/image.webp" alt="Dress">');
+  assert.match(html, /<table>/);
+  assert.match(html, /Value/);
+  assert.match(html, /alt="Dress"/);
+  assert.doesNotMatch(html, /not-content|<script/);
+});
+
+test('public SEO data config refuses privileged credentials', () => {
+  assert.equal(resolvePublicConfig({ VITE_SUPABASE_URL: 'https://example.supabase.co', VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_secret_example' }), null);
+  assert.ok(resolvePublicConfig({ VITE_SUPABASE_URL: 'https://example.supabase.co', VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_example' }));
+  assert.throws(() => createPublicData({ url: 'https://example.supabase.co', key: 'sb_secret_example' }));
+});
+
+test('shipping fee is identical to the inclusive database checkout rule', () => {
+  const config = normalizeShippingConfig({ free_shipping_threshold: 10000, standard_fee: 200 });
+  assert.equal(shippingForSubtotal(9999, 1, config), 200);
+  assert.equal(shippingForSubtotal(10000, 1, config), 0);
+  assert.equal(shippingForSubtotal(15000, 2, config), 0);
+  assert.equal(shippingForSubtotal(0, 0, config), 0);
+  assert.equal(normalizeShippingConfig({ standard_fee: 0 }).standardShippingFee, 0);
+});
+
+test('admin regular price changes inherited variant prices but not explicit overrides', () => {
+  const inherited = variantPricingState({ price: 4400 }, 4400);
+  const override = variantPricingState({ price: 5000 }, 4400);
+  const missing = variantPricingState({ price: 0 }, 4400);
+  const next = syncBasePrice([inherited, override, missing], 4599);
+  assert.deepEqual(next.map(v => variantPriceForSave(v, 4599)), [4599, 5000, 4599]);
+  assert.equal(variantPriceForSave({ priceOverride: true, price: 0 }, 4599), null);
+  assert.equal(getDefaultDisplayPrice(product), 2699);
+  assert.equal(getPublicProductFacts(product).includes, '');
+});

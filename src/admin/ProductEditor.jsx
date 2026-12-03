@@ -10,6 +10,7 @@ import ProductVideoFields from './ProductVideoFields.jsx';
 import ErrorBoundary from '../components/ErrorBoundary.jsx';
 import { uploadProductVideo } from '../services/productVideoService.js';
 import { normalizeInstagramPost } from '../utils/productVideo.js';
+import { variantPricingState, syncBasePrice, variantPriceForSave } from '../utils/variantPricing.js';
 
 // Product categories and base collections imported from canonical ../data/categories.js
 
@@ -168,7 +169,7 @@ export default function ProductEditor({
         size: v.size || 'M',
         color: v.color || 'Standard',
         stock: v.stock !== undefined && v.stock !== null ? Number(v.stock) : 10,
-        price: v.price !== undefined && v.price !== null && v.price !== '' ? Number(v.price) : (product.price ? Number(product.price) : null)
+        ...variantPricingState(v, product.price)
       }));
     }
     return [];
@@ -177,9 +178,9 @@ export default function ProductEditor({
 
   // 8. Content & Product Details
   const [description, setDescription] = useState(product?.description || '');
-  const [fabric, setFabric] = useState(product?.fabric || 'Luxury Egyptian Lawn & Pure Silk');
-  const [includes, setIncludes] = useState(product?.includes || 'Embroidered Shirt (3.15m), Silk Dupatta (2.5m), Dyed Trouser (2.5m)');
-  const [careInstructions, setCareInstructions] = useState(product?.careInstructions || product?.care_instructions || 'Dry clean recommended to preserve hand-embellished threadwork.');
+  const [fabric, setFabric] = useState(product?.fabric || '');
+  const [includes, setIncludes] = useState(product?.includes || '');
+  const [careInstructions, setCareInstructions] = useState(product?.careInstructions || product?.care_instructions || '');
   const [sizeGuideUnit, setSizeGuideUnit] = useState(product?.sizeGuide?.unit || product?.size_guide?.unit || 'inches');
   const [relatedProductIds, setRelatedProductIds] = useState(product?.relatedProductIds || product?.related_product_ids || []);
 
@@ -279,7 +280,7 @@ export default function ProductEditor({
               size: size,
               color: existing.color || 'Standard',
               stock: existing.stock !== undefined ? Number(existing.stock) : 10,
-              price: existing.price !== undefined && existing.price !== null ? Number(existing.price) : currentBasePrice
+              ...variantPricingState(existing, currentBasePrice, product?.price)
             });
           } else {
             const cleanSize = size.replace(/\s+/g, '');
@@ -289,7 +290,8 @@ export default function ProductEditor({
               size: size,
               color: 'Standard',
               stock: 10,
-              price: currentBasePrice
+              price: currentBasePrice || null,
+              priceOverride: false
             });
           }
         } else {
@@ -308,7 +310,7 @@ export default function ProductEditor({
                 size: size,
                 color: color.name,
                 stock: existing.stock !== undefined ? Number(existing.stock) : 10,
-                price: existing.price !== undefined && existing.price !== null ? Number(existing.price) : currentBasePrice
+                ...variantPricingState(existing, currentBasePrice, product?.price)
               });
             } else {
               const cleanSize = size.replace(/\s+/g, '');
@@ -323,7 +325,8 @@ export default function ProductEditor({
                 size: size,
                 color: color.name,
                 stock: 10,
-                price: currentBasePrice
+                price: currentBasePrice || null,
+                priceOverride: false
               });
             }
           });
@@ -491,7 +494,12 @@ export default function ProductEditor({
     setIsDirty(true);
     setVariants((prev) => {
       const copy = [...prev];
-      copy[index] = { ...copy[index], [field]: value };
+      if (field === 'price') {
+        const custom = value !== null && value !== '' && Number(value) !== Number(price);
+        copy[index] = { ...copy[index], priceOverride: custom, price: custom ? value : (Number(price) || null) };
+      } else {
+        copy[index] = { ...copy[index], [field]: value };
+      }
       return copy;
     });
     // Clear field-level error when edited
@@ -595,6 +603,10 @@ export default function ProductEditor({
         setFormError(`Stock for SKU "${trimmedSku || 'variant'}" cannot be negative.`);
         return;
       }
+      if (variantPriceForSave(v, numPrice) === null) {
+        setFormError(`Enter a positive price override for "${trimmedSku || 'variant'}", or leave it blank to use the regular price.`);
+        return;
+      }
     }
 
     if (hasSkuError) {
@@ -680,7 +692,7 @@ export default function ProductEditor({
           size: v.size,
           color: v.color || 'Standard',
           stock: parseInt(v.stock, 10) || 0,
-          price: v.price !== null && v.price !== undefined && v.price !== '' ? parseFloat(v.price) : numPrice
+          price: variantPriceForSave(v, numPrice)
         }))
       };
 
@@ -1181,11 +1193,13 @@ export default function ProductEditor({
                   <input
                     type="number"
                     min="0"
-                    step="50"
+                    step="0.01"
                     required
                     value={price}
                     onChange={(e) => {
-                      setPrice(e.target.value);
+                      const nextPrice = e.target.value;
+                      setPrice(nextPrice);
+                      setVariants(prev => syncBasePrice(prev, nextPrice));
                       setIsDirty(true);
                     }}
                     placeholder="10850"
@@ -1509,9 +1523,9 @@ export default function ProductEditor({
                           <input
                             type="number"
                             min="0"
-                            value={v.price || ''}
+                            value={v.priceOverride ? (v.price ?? '') : ''}
                             onChange={(e) => handleVariantChange(idx, 'price', e.target.value ? parseFloat(e.target.value) : null)}
-                            placeholder={price || 'Default'}
+                            placeholder={price || 'Regular price'}
                             className="w-full px-2 py-1.5 border border-[#ebe6e0] bg-white focus:outline-none focus:border-[#1a1814]"
                           />
                         </td>

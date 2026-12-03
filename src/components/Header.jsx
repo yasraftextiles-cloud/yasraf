@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Search, User, ShoppingBag, Menu, X, ArrowRight, LogOut, Package, MapPin, Sparkles } from 'lucide-react';
 import { SALE_DEADLINE } from './SaleCampaign';
 import { useAuth } from '../context/AuthContext';
+import { useShippingConfig } from '../context/ShippingConfigContext.jsx';
 
 export default function Header({ 
   navItems = [],
@@ -13,6 +14,7 @@ export default function Header({
   onNavigatePage
 }) {
   const { user, profile, signOut } = useAuth();
+  const { freeShippingThreshold } = useShippingConfig();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
@@ -87,10 +89,10 @@ export default function Header({
         style={{ fontFamily: 'var(--font-family-primary)' }}
       >
         <span className="sm:hidden">
-          FREE SHIPPING RS. 10,000+ &nbsp;|&nbsp; FAST DELIVERY
+          FREE SHIPPING RS. {freeShippingThreshold.toLocaleString('en-PK')}+ &nbsp;|&nbsp; FAST DELIVERY
         </span>
         <span className="hidden sm:inline">
-          COMPLIMENTARY SHIPPING OVER RS. 10,000 &nbsp;|&nbsp; FAST SHIPPING NATIONWIDE
+          COMPLIMENTARY SHIPPING RS. {freeShippingThreshold.toLocaleString('en-PK')}+ &nbsp;|&nbsp; FAST SHIPPING NATIONWIDE
         </span>
       </div>
       )}

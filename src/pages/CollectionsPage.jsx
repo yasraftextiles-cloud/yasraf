@@ -3,7 +3,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import ProductCard from '../components/ProductCard';
 import ProductFilters, { PRICE_RANGES } from '../components/ProductFilters';
 import { SlidersHorizontal, ArrowLeft, X, RotateCcw } from 'lucide-react';
-import { COLLECTION_SEO_DATA } from '../utils/seo';
+import { getCollectionSeoData } from '../utils/seo';
 
 export default function CollectionsPage({
   products = [],
@@ -203,7 +203,7 @@ export default function CollectionsPage({
   const effectiveCategoryKey = activeCategory === 'sale' || selectedCategories.length !== 1
     ? activeCategory || 'all'
     : selectedCategories[0];
-  const colData = COLLECTION_SEO_DATA[effectiveCategoryKey] || COLLECTION_SEO_DATA['all'];
+  const colData = getCollectionSeoData(effectiveCategoryKey);
 
   // Check if any filter is actively applied
   const hasActiveFilters = 

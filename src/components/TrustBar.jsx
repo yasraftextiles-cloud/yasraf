@@ -1,13 +1,14 @@
 import React from 'react';
 import { Truck, Banknote, Sparkles, MessageCircle } from 'lucide-react';
-import { BRAND_CONFIG } from '../data/brandConfig';
+import { useShippingConfig } from '../context/ShippingConfigContext.jsx';
 
 export default function TrustBar() {
+  const { freeShippingThreshold } = useShippingConfig();
   const trustItems = [
     {
       icon: <Truck size={22} strokeWidth={1.5} />,
       title: 'Nationwide Delivery',
-      subtitle: `Free shipping above Rs. ${BRAND_CONFIG.freeShippingThreshold.toLocaleString()}`
+      subtitle: `Free shipping on Rs. ${freeShippingThreshold.toLocaleString('en-PK')}+`
     },
     {
       icon: <Banknote size={22} strokeWidth={1.5} />,
@@ -17,7 +18,7 @@ export default function TrustBar() {
     {
       icon: <Sparkles size={22} strokeWidth={1.5} />,
       title: 'Authentic Luxury Prêt',
-      subtitle: 'Pure silks, fine lawn & artisanal Schiffli'
+      subtitle: 'Explore fabrics and details for each dress'
     },
     {
       icon: <MessageCircle size={22} strokeWidth={1.5} />,

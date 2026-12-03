@@ -18,6 +18,8 @@ import { BRAND_CONFIG } from '../data/brandConfig';
 import { createOrder } from '../services/supabaseService';
 import { inferProvince } from '../utils/location';
 import { useAuth } from '../context/AuthContext';
+import { useShippingConfig } from '../context/ShippingConfigContext.jsx';
+import { shippingForSubtotal } from '../utils/shippingConfig.js';
 
 export default function CheckoutPage({
   cartItems = [],
@@ -31,6 +33,7 @@ export default function CheckoutPage({
   onOrderPlaced
 }) {
   const { user, profile, addresses, defaultAddress } = useAuth();
+  const shippingConfig = useShippingConfig();
 
   // Active items being checked out
   const isBuyNow = !!buyNowItem;
@@ -90,10 +93,7 @@ export default function CheckoutPage({
         return acc + (p * q);
       }, 0));
 
-  const freeShippingThresholdPKR = BRAND_CONFIG.freeShippingThreshold || 4990;
-  const isFreeShipping = subtotalPKR >= freeShippingThresholdPKR;
-  const standardShippingFeePKR = BRAND_CONFIG.standardShippingFee || 250;
-  const shippingFeePKR = isFreeShipping || itemsToCheckout.length === 0 ? 0 : standardShippingFeePKR;
+  const shippingFeePKR = shippingForSubtotal(subtotalPKR, itemsToCheckout.length, shippingConfig);
   
   const discountAmountPKR = isBuyNow ? 0 : (Number(cartCheckoutMeta?.discount) || 0);
   const giftWrapFeePKR = isBuyNow ? 0 : (Number(cartCheckoutMeta?.giftWrap) || 0);

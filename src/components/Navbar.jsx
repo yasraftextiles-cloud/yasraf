@@ -10,7 +10,7 @@ import {
   Image as ImageIcon
 } from 'lucide-react';
 import { CURRENCIES, NAV_CATEGORIES } from '../data/products';
-import { BRAND_CONFIG } from '../data/brandConfig';
+import { useShippingConfig } from '../context/ShippingConfigContext.jsx';
 
 export default function Navbar({
   cartCount,
@@ -26,6 +26,7 @@ export default function Navbar({
   onSelectCategory
 }) {
   const [isScrolled, setIsScrolled] = useState(false);
+  const { freeShippingThreshold } = useShippingConfig();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -84,7 +85,7 @@ export default function Navbar({
         overflow: 'hidden'
       }}>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', color: '#c5a880', fontWeight: 600 }}>
-          <Sparkles size={11} /> FREE NATIONWIDE SHIPPING ON ORDERS ABOVE RS. {BRAND_CONFIG.freeShippingThreshold.toLocaleString()}
+          <Sparkles size={11} /> FREE NATIONWIDE SHIPPING ON ORDERS OF RS. {freeShippingThreshold.toLocaleString('en-PK')}+
         </span>
         <span style={{ opacity: 0.4 }} className="hide-mobile">•</span>
         <span style={{ opacity: 0.85 }} className="hide-mobile">

@@ -10,6 +10,7 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+server/seo/runtime.generated.js
 *.local
 .env
 .env.*

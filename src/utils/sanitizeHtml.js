@@ -6,7 +6,8 @@
 const ALLOWED_TAGS = new Set([
   'h2', 'h3', 'h4', 'p', 'span', 'b', 'strong', 'i', 'em', 'u', 's',
   'ul', 'ol', 'li', 'blockquote', 'a', 'img', 'figure', 'figcaption',
-  'br', 'hr', 'code', 'pre'
+  'br', 'hr', 'code', 'pre', 'div',
+  'table', 'caption', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td'
 ]);
 
 const ALLOWED_ATTRS = {
@@ -19,10 +20,21 @@ const ALLOWED_ATTRS = {
   h3: new Set(['id', 'class']),
   h4: new Set(['id', 'class']),
   figure: new Set(['class']),
-  figcaption: new Set(['class'])
+  figcaption: new Set(['class']),
+  th: new Set(['scope', 'colspan', 'rowspan']),
+  td: new Set(['colspan', 'rowspan'])
 };
 
-const DANGEROUS_PROTOCOLS = /^(javascript|vbscript|data(?!:image\/(png|jpe?g|webp|gif))):/i;
+function allowedUrl(value, tagName) {
+  if (!value || value.startsWith('//')) return false;
+  try {
+    const url = new URL(value, window.location.origin);
+    const protocols = tagName === 'img' ? ['http:', 'https:'] : ['http:', 'https:', 'mailto:', 'tel:'];
+    return protocols.includes(url.protocol);
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Escapes plain text for safe rendering
@@ -56,14 +68,10 @@ export function calculateReadingTime(htmlOrText = '') {
 export function sanitizeHtml(rawHtml = '') {
   if (!rawHtml || typeof rawHtml !== 'string') return '';
 
-  // Server-side / Node fallback
+  // A real parser is required to safely return rich HTML. The SEO server
+  // uses the separate parser-based sanitizer; plain text is safe elsewhere.
   if (typeof window === 'undefined' || typeof DOMParser === 'undefined') {
-    return rawHtml
-      .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-      .replace(/<iframe\b[^<]*(?:(?!<\/iframe>)<[^<]*)*<\/iframe>/gi, '')
-      .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '')
-      .replace(/on\w+\s*=\s*["'][^"']*["']/gi, '')
-      .replace(/javascript:/gi, '');
+    return escapeHtml(rawHtml);
   }
 
   try {
@@ -110,7 +118,7 @@ export function sanitizeHtml(rawHtml = '') {
             // Check protocols for links and images
             if (attrName === 'href' || attrName === 'src') {
               const val = (attr.value || '').trim();
-              if (DANGEROUS_PROTOCOLS.test(val)) {
+              if (!allowedUrl(val, tagName)) {
                 child.removeAttribute(attr.name);
                 continue;
               }

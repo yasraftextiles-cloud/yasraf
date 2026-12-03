@@ -1,0 +1,40 @@
+// Share factual product text between the visible storefront and initial SEO HTML.
+// These historic placeholder values are not product-specific facts.
+const LEGACY_INCLUSIONS = 'embroidered shirt (3.15m), silk dupatta (2.5m), dyed trouser (2.5m)';
+const LEGACY_FABRIC = 'luxury egyptian lawn & pure silk';
+
+export function plainText(value = '') {
+  return String(value ?? '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\*\*|__/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function getPublicProductFacts(product = {}) {
+  const fabric = plainText(product.fabric);
+  const includes = plainText(product.includes);
+  const rawCare = plainText(product.careInstructions || product.care_instructions);
+  const care = rawCare.toLowerCase() === 'dry clean recommended to preserve hand-embellished threadwork.'
+    ? 'Dry clean recommended.' : rawCare;
+  const sizes = [...new Set((Array.isArray(product.sizes) ? product.sizes : [])
+    .map(plainText).filter(Boolean))];
+  const colors = [...new Set((Array.isArray(product.colors) ? product.colors : [])
+    .map(color => plainText(typeof color === 'string' ? color : color?.name))
+    .filter(color => color && !['original', 'default'].includes(color.toLowerCase())))];
+  const details = (Array.isArray(product.details) ? product.details : [])
+    .filter(item => typeof item === 'string').map(plainText).filter(Boolean);
+
+  return {
+    description: plainText(product.description),
+    fabric: fabric.toLowerCase() === LEGACY_FABRIC ? '' : fabric,
+    // Do not say a printed 2-piece outfit includes an embroidered shirt and dupatta
+    // just because the old admin placeholder is present; use the specific description.
+    includes: !includes || includes.toLowerCase() === LEGACY_INCLUSIONS ||
+      !/shirt|kameez|kurta|trouser|shalwar|dupatta|piece|pc|set/i.test(includes) ? '' : includes,
+    care,
+    sizes,
+    colors,
+    details
+  };
+}

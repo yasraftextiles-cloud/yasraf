@@ -5,14 +5,15 @@ import {
 } from 'lucide-react';
 import { getStoreSettings, updateStoreSetting } from '../services/supabaseService.js';
 import { BRAND_CONFIG } from '../data/brandConfig.js';
+import { notifyShippingConfigChanged } from '../context/ShippingConfigContext.jsx';
 
 export default function StoreSettingsTab() {
   const [whatsappNumber, setWhatsappNumber] = useState(BRAND_CONFIG.whatsappNumber);
   const [whatsappDisplay, setWhatsappDisplay] = useState(BRAND_CONFIG.whatsappDisplay);
-  const [shippingFee, setShippingFee] = useState(BRAND_CONFIG.standardShippingFee || 250);
-  const [freeShippingThreshold, setFreeShippingThreshold] = useState(BRAND_CONFIG.freeShippingThreshold || 4990);
+  const [shippingFee, setShippingFee] = useState(BRAND_CONFIG.standardShippingFee);
+  const [freeShippingThreshold, setFreeShippingThreshold] = useState(BRAND_CONFIG.freeShippingThreshold);
   const [deliveryTimeline, setDeliveryTimeline] = useState('2 - 4 Working Days (via TCS / Leopards Express)');
-  const [shippingText, setShippingText] = useState('Complimentary nationwide shipping on orders over Rs. 4,990. Delivered securely in 2–4 working days via TCS or Leopards.');
+  const [shippingText, setShippingText] = useState('Complimentary nationwide shipping on orders of Rs. ' + BRAND_CONFIG.freeShippingThreshold.toLocaleString('en-PK') + ' or more. Delivered securely in 2–4 working days via TCS or Leopards.');
   const [returnPolicyText, setReturnPolicyText] = useState('7-Day Exchange Window: Unwashed and unworn articles with original tags can be exchanged via our WhatsApp concierge.');
 
   // Status state
@@ -29,8 +30,8 @@ export default function StoreSettingsTab() {
         const settings = await getStoreSettings();
         if (settings) {
           if (settings.shipping_config) {
-            if (settings.shipping_config.standard_fee) setShippingFee(settings.shipping_config.standard_fee);
-            if (settings.shipping_config.free_shipping_threshold) setFreeShippingThreshold(settings.shipping_config.free_shipping_threshold);
+            if (settings.shipping_config.standard_fee != null) setShippingFee(settings.shipping_config.standard_fee);
+            if (settings.shipping_config.free_shipping_threshold != null) setFreeShippingThreshold(settings.shipping_config.free_shipping_threshold);
             if (settings.shipping_config.delivery_timeline) setDeliveryTimeline(settings.shipping_config.delivery_timeline);
           }
           if (settings.general_settings) {
@@ -66,6 +67,7 @@ export default function StoreSettingsTab() {
           'Islamabad Capital Territory', 'Azad Jammu & Kashmir', 'Gilgit-Baltistan'
         ]
       });
+      notifyShippingConfigChanged();
 
       // 2. Update general_settings in store_settings
       await updateStoreSetting('general_settings', {
@@ -206,7 +208,16 @@ export default function StoreSettingsTab() {
                 min="0"
                 required
                 value={freeShippingThreshold}
-                onChange={(e) => setFreeShippingThreshold(e.target.value)}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setFreeShippingThreshold(value);
+                  if (value !== '' && Number.isFinite(Number(value))) {
+                    setShippingText(previous => previous.replace(
+                      /Complimentary nationwide shipping on orders (?:over|above|of) Rs\. [\d,]+(?: or more)?\./i,
+                      'Complimentary nationwide shipping on orders of Rs. ' + Number(value).toLocaleString('en-PK') + ' or more.'
+                    ));
+                  }
+                }}
                 className="min-w-0 w-full px-3.5 py-2.5 text-[13px] border border-[#ebe6e0] bg-[#faf8f6] focus:bg-white focus:outline-none focus:border-[#c5a880] focus:ring-1 focus:ring-[#c5a880]/30 transition-all"
               />
               <span className="text-[10.5px] text-[#8c867f] mt-1 block">

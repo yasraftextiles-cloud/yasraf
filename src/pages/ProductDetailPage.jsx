@@ -9,6 +9,9 @@ import { BRAND_CONFIG } from '../data/brandConfig';
 import ProductCard from '../components/ProductCard';
 import ProductVideo from '../components/ProductVideo.jsx';
 import { WhatsAppIcon } from '../components/SocialIcons';
+import { useShippingConfig } from '../context/ShippingConfigContext.jsx';
+import { findCatalogVariant, getVariantDisplayPrice } from '../utils/variantPricing.js';
+import { getPublicProductFacts } from '../utils/publicProductFacts.js';
 
 export default function ProductDetailPage({
   product,
@@ -24,6 +27,7 @@ export default function ProductDetailPage({
   onOpenCart
 }) {
   const curr = CURRENCIES[currency] || CURRENCIES.PKR;
+  const { freeShippingThreshold } = useShippingConfig();
   const [selectedImage, setSelectedImage] = useState(0);
   const [selectedSize, setSelectedSize] = useState('M');
   const [selectedColor, setSelectedColor] = useState(null);
@@ -49,24 +53,15 @@ export default function ProductDetailPage({
     ? product.gallery
     : [product.image, product.secondaryImage].filter(Boolean);
 
-  const convertedPrice = Math.round(product.price * curr.rate).toLocaleString();
-  const convertedOriginal = product.originalPrice 
-    ? Math.round(product.originalPrice * curr.rate).toLocaleString()
-    : null;
-
-  const discountPercent = product.originalPrice 
-    ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100) 
-    : 10;
-
   // Resolve existing product or variant SKU strictly without generating new ones
-  const matchedVariant = (product.variants || product.product_variants || [])?.find((v) => {
-    const matchSize = String(v.size || '').trim().toLowerCase() === String(selectedSize).trim().toLowerCase();
-    const colorName = selectedColor?.name || selectedColor;
-    if (colorName && v.color) {
-      return matchSize && String(v.color).trim().toLowerCase() === String(colorName).trim().toLowerCase();
-    }
-    return matchSize;
-  });
+  const matchedVariant = findCatalogVariant(product, selectedSize, selectedColor || product.colors?.[0]);
+  const displayPrice = getVariantDisplayPrice(product, matchedVariant);
+  const convertedPrice = Math.round(displayPrice * curr.rate).toLocaleString();
+  const convertedOriginal = Number(product.originalPrice) > displayPrice
+    ? Math.round(product.originalPrice * curr.rate).toLocaleString() : null;
+  const discountPercent = convertedOriginal
+    ? Math.round(((product.originalPrice - displayPrice) / product.originalPrice) * 100) : 0;
+  const facts = getPublicProductFacts(product);
   const productSku = (matchedVariant?.sku || product.sku)?.trim() || null;
 
   const validateSelection = () => {
@@ -87,6 +82,7 @@ export default function ProductDetailPage({
     if (onAddToCart) {
       onAddToCart({
         ...product,
+        price: displayPrice,
         variantId: matchedVariant?.id || product.variantId || null,
         sku: productSku || undefined,
         selectedSize: selectedSize || 'Standard',
@@ -108,13 +104,13 @@ export default function ProductDetailPage({
         selectedColor: selectedColor?.name || (typeof selectedColor === 'string' ? selectedColor : 'Standard'),
         color: selectedColor?.name || (typeof selectedColor === 'string' ? selectedColor : 'Standard'),
         quantity: quantity || 1,
-        price: Number(product.price) || 0
+        price: displayPrice
       });
     }
   };
 
   const handleDirectWhatsAppOrder = () => {
-    const url = BRAND_CONFIG.getWhatsAppOrderUrl(product, selectedSize, selectedColor?.name || 'Original');
+    const url = BRAND_CONFIG.getWhatsAppOrderUrl({ ...product, price: displayPrice }, selectedSize, selectedColor?.name || 'Original');
     window.open(url, '_blank', 'noopener,noreferrer');
   };
 
@@ -288,7 +284,7 @@ export default function ProductDetailPage({
               </div>
 
               <p className="text-[11px] text-[#8c867f] tracking-wide">
-                Taxes included. Complimentary shipping on orders over Rs. 4,990.
+                Taxes included. Complimentary shipping on orders of Rs. {freeShippingThreshold.toLocaleString('en-PK')} or more.
               </p>
             </div>
 
@@ -341,7 +337,7 @@ export default function ProductDetailPage({
                 )}
               </div>
               <div className="flex flex-wrap gap-2">
-                {(product.sizes || ['XS', 'S', 'M', 'L', 'XL', 'Unstitched']).map((sz) => (
+                {(product.sizes || []).map((sz) => (
                   <button
                     key={sz}
                     type="button"
@@ -453,15 +449,16 @@ export default function ProductDetailPage({
                 </button>
                 {openAccordion === 'details' && (
                   <div className="pb-4 text-[12.5px] text-[#67615c] font-light leading-relaxed space-y-2">
-                    <p>{product.description}</p>
+                    <p>{facts.description}</p>
                     {productSku && (
                       <p className="text-[12px] text-[#8c867f]">
                         <strong className="text-[#1a1814] font-medium">Product Code:</strong> {productSku}
                       </p>
                     )}
-                    <p><strong>Fabric:</strong> {product.fabric || 'Luxury Egyptian Lawn & Pure Silk'}</p>
+                    {facts.fabric && <p><strong>Fabric:</strong> {facts.fabric}</p>}
                     {product.type && <p><strong>Ensemble Type:</strong> {product.type}</p>}
-                    <p><strong>Workmanship:</strong> Artisanal ton-sur-ton embroidery, Schiffli cutwork border, delicate neckline lace embellishment.</p>
+                    {facts.details.length > 0 && <ul className="list-disc pl-4">{facts.details.map((detail, index) => <li key={index}>{detail}</li>)}</ul>}
+                    {facts.care && <p><strong>Care instructions:</strong> {facts.care}</p>}
                   </div>
                 )}
               </div>
@@ -480,7 +477,7 @@ export default function ProductDetailPage({
                 </button>
                 {openAccordion === 'inclusions' && (
                   <div className="pb-4 text-[12.5px] text-[#67615c] font-light leading-relaxed">
-                    <p>{product.includes || 'Embroidered Shirt (3.1m), Pure Silk Dupatta (2.5m), Dyed Trouser (2.5m), Handcrafted Neckline Lace Insets.'}</p>
+                    <p>{facts.includes || 'Check the specific product description and contact our team to confirm package inclusions before ordering.'}</p>
                   </div>
                 )}
               </div>
