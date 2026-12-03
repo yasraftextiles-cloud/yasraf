@@ -51,6 +51,12 @@
   status = 200
   force = true
 
+[[redirects]]
+  from = "/google-shopping.xml"
+  to = "/.netlify/functions/google-shopping"
+  status = 200
+  force = true
+
 # Initial HTML for public routes, served to every visitor. Unforced product
 # rewrites preserve existing product image files under /products/.
 [[redirects]]

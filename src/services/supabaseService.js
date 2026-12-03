@@ -128,6 +128,14 @@ export async function saveProduct(productData) {
     return data;
   }
 
+  // Package validation and variant prices must commit atomically, too.
+  if ('package_mode' in rpcPayload) {
+    const { data, error } = await supabase.rpc('save_product_with_variants', { payload: rpcPayload });
+    if (error) throw error;
+    if (!data?.success) throw new Error('Could not save the product package.');
+    return data;
+  }
+
   // 1. First attempt atomic RPC save_product_with_variants
   try {
     const { data, error } = await supabase.rpc('save_product_with_variants', {
@@ -468,11 +476,13 @@ export async function updateStoreSetting(key, value) {
 /**
  * Submit checkout through secure backend Netlify Function (/.netlify/functions/checkout)
  */
-export async function createOrder({ customer, items, paymentMethod = 'cod', idempotencyKey = null }) {
+export async function createOrder({ customer, items, paymentMethod = 'cod', idempotencyKey = null, isBuyNow = false }) {
   const key = idempotencyKey || (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `idemp_${Date.now()}_${Math.random().toString(36).substring(2)}`);
 
   const payload = {
     idempotency_key: key,
+    buy_now: Boolean(isBuyNow),
+    expected_subtotal: Number(items.reduce((sum,item)=>sum + Number(item.price || 0)*Math.max(1,parseInt(item.quantity,10)||1),0).toFixed(2)),
     customer: {
       fullName: customer.fullName?.trim(),
       email: customer.email?.trim() || null,
@@ -487,6 +497,7 @@ export async function createOrder({ customer, items, paymentMethod = 'cod', idem
     items: items.map((item) => ({
       productId: item.productId || item.id,
       variantId: item.variantId || null,
+      packageCode: item.packageCode || item.package_code || 'standard',
       sku: item.sku ? String(item.sku).trim() : null,
       title: item.title || null,
       size: item.selectedSize || item.size || null,
@@ -540,6 +551,7 @@ export async function createOrder({ customer, items, paymentMethod = 'cod', idem
       tracking_token: data.tracking_token,
       total: data.total,
       subtotal: data.subtotal,
+      items: data.items,
       shipping_fee: data.shipping_fee,
       currency: data.currency || 'PKR',
       status: data.status,

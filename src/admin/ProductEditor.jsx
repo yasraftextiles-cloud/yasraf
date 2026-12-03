@@ -11,6 +11,7 @@ import ErrorBoundary from '../components/ErrorBoundary.jsx';
 import { uploadProductVideo } from '../services/productVideoService.js';
 import { normalizeInstagramPost } from '../utils/productVideo.js';
 import { variantPricingState, syncBasePrice, variantPriceForSave } from '../utils/variantPricing.js';
+import { getTwoPieceDiscount } from '../utils/packagePricing.js';
 
 // Product categories and base collections imported from canonical ../data/categories.js
 
@@ -63,6 +64,8 @@ export default function ProductEditor({
     if (orig !== undefined && orig !== null) return String(orig);
     return '';
   });
+  const [packageMode, setPackageMode] = useState(product?.package_mode || 'both');
+  const packageDiscount = getTwoPieceDiscount({ price });
 
   // 4. Photography & Media
   const [video, setVideo] = useState(() => ({
@@ -533,6 +536,11 @@ export default function ProductEditor({
       scrollWorkspace();
       return;
     }
+    if (packageMode === 'both' && numPrice <= packageDiscount) {
+      setFormError(`The 3PC price must be greater than the Rs. ${packageDiscount} 2PC deduction.`);
+      scrollWorkspace();
+      return;
+    }
 
     if (images.length === 0) {
       setFormError('Please upload at least one product photo or add via URL.');
@@ -584,6 +592,10 @@ export default function ProductEditor({
       }
       if (variantPriceForSave(v, numPrice) === null) {
         setFormError(`Enter a positive price override for "${trimmedSku || 'variant'}", or leave it blank to use the regular price.`);
+        return;
+      }
+      if (packageMode === 'both' && variantPriceForSave(v, numPrice) <= packageDiscount) {
+        setFormError(`Variant ${trimmedSku || 'price'} must be above the Rs. ${packageDiscount} 2PC deduction.`);
         return;
       }
     }
@@ -649,6 +661,7 @@ export default function ProductEditor({
         category_label: categoryObj?.label || getCategoryLabel(category) || 'Festive',
         collections: Array.isArray(collections) ? collections : [],
         price: numPrice,
+        package_mode: packageMode,
         original_price: numOrig,
         description: description.trim(),
         fabric: fabric.trim(),
@@ -1163,7 +1176,7 @@ export default function ProductEditor({
               {/* Regular Price */}
               <div>
                 <label className="block text-[11.5px] uppercase tracking-[0.14em] font-medium text-[#1a1814] mb-1.5">
-                  Regular Price (PKR) <span className="text-[#b46146]">*</span>
+                  {packageMode === 'both' ? '3PC Price (PKR)' : 'Regular Price (PKR)'} <span className="text-[#b46146]">*</span>
                 </label>
                 <div className="relative">
                   <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[12px] font-medium text-[#8c867f]">
@@ -1210,6 +1223,23 @@ export default function ProductEditor({
                   />
                 </div>
               </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 border border-[#ebe6e0] bg-[#faf8f6]">
+              <div>
+                <label className="block text-[11.5px] uppercase tracking-wider mb-2 text-[#1a1814]">Available packages</label>
+                <select className="w-full p-2.5 border border-[#ebe6e0] bg-white text-[13px]" value={packageMode}
+                  onChange={e => { setPackageMode(e.target.value); setIsDirty(true); }}>
+                  <option value="both">2PC + 3PC</option>
+                  <option value="2pc">2PC only</option>
+                  <option value="3pc">3PC only</option>
+                  <option value="standard">Single standard package</option>
+                </select>
+              </div>
+              {packageMode === 'both' && <div className="text-[12px] text-[#67615c] leading-relaxed">
+                <div className="font-semibold text-[#1a1814]">2PC: Rs. {Math.max(0, (Number(price) || 0) - packageDiscount).toLocaleString('en-PK')}</div>
+                Automatic deduction: Rs. {packageDiscount}. Below Rs. 3,000: Rs. 200; Rs. 3,000 and above: Rs. 400. Variant prices inherit the same deduction. Stock is shared.
+              </div>}
             </div>
 
             {/* Discount Percentage Callout */}

@@ -27,7 +27,8 @@ export const BRAND_CONFIG = {
   getWhatsAppOrderUrl: (product, size = 'Standard', color = 'Default') => {
     const phone = BRAND_CONFIG.whatsappNumber;
     const skuLine = product.sku ? `%0A• *SKU*: ${encodeURIComponent(product.sku)}` : '';
-    const text = `Assalam-o-Alaikum YASRAF Clothing!%0A%0AI would like to inquire about/order this piece:%0A• *Product*: ${encodeURIComponent(product.title)}${skuLine}%0A• *Size*: ${encodeURIComponent(size)}%0A• *Color*: ${encodeURIComponent(color)}%0A• *Price*: Rs. ${encodeURIComponent((product.price || 0).toLocaleString())}%0A%0APlease confirm availability and delivery details. Shukriya!`;
+    const packageLine = ['2pc', '3pc'].includes(product.packageCode) ? `%0A• *Package*: ${product.packageCode.toUpperCase()}` : '';
+    const text = `Assalam-o-Alaikum YASRAF Clothing!%0A%0AI would like to inquire about/order this piece:%0A• *Product*: ${encodeURIComponent(product.title)}${skuLine}${packageLine}%0A• *Size*: ${encodeURIComponent(size)}%0A• *Color*: ${encodeURIComponent(color)}%0A• *Price*: Rs. ${encodeURIComponent((product.price || 0).toLocaleString())}%0A%0APlease confirm availability and delivery details. Shukriya!`;
     return `https://wa.me/${phone}?text=${text}`;
   },
 

@@ -20,6 +20,7 @@ import { inferProvince } from '../utils/location';
 import { useAuth } from '../context/AuthContext';
 import { useShippingConfig } from '../context/ShippingConfigContext.jsx';
 import { shippingForSubtotal } from '../utils/shippingConfig.js';
+import { packageLabel } from '../utils/packagePricing.js';
 
 export default function CheckoutPage({
   cartItems = [],
@@ -87,11 +88,11 @@ export default function CheckoutPage({
   // Calculations
   const subtotalPKR = isBuyNow
     ? Math.round((Number(buyNowItem?.price) || 0) * Math.max(1, parseInt(buyNowItem?.quantity, 10) || 1))
-    : (cartCheckoutMeta?.subtotal ?? itemsToCheckout.reduce((acc, item) => {
+    : itemsToCheckout.reduce((acc, item) => {
         const p = Number(item?.price) || 0;
         const q = Math.max(1, parseInt(item?.quantity, 10) || 1);
         return acc + (p * q);
-      }, 0));
+      }, 0);
 
   const shippingFeePKR = shippingForSubtotal(subtotalPKR, itemsToCheckout.length, shippingConfig);
   
@@ -159,6 +160,10 @@ export default function CheckoutPage({
       setErrorMessage('Your bag is currently empty.');
       return;
     }
+    if (itemsToCheckout.some(item => item.isUnavailable || item.isOutOfStock || !item.variantId)) {
+      setErrorMessage('An item or selected package is no longer available. Please update your bag before checkout.');
+      return;
+    }
 
     if (!validateForm()) {
       setErrorMessage('Please complete all required delivery fields.');
@@ -192,6 +197,7 @@ export default function CheckoutPage({
         customer: customerPayload,
         items: itemsToCheckout,
         paymentMethod: 'cod',
+        isBuyNow,
         idempotencyKey
       });
 
@@ -208,7 +214,7 @@ export default function CheckoutPage({
         rawOrderId: result.order_id,
         trackingToken: result.tracking_token,
         date: new Date().toLocaleDateString('en-PK', { day: 'numeric', month: 'short', year: 'numeric' }),
-        items: itemsToCheckout,
+        items: Array.isArray(result.items) ? result.items.map(item => ({ ...item, packageCode: item.package_code, selectedSize: item.size })) : itemsToCheckout,
         total: result.total || grandTotalPKR,
         customer: {
           ...customerPayload,
@@ -399,6 +405,7 @@ export default function CheckoutPage({
                             </p>
                           )}
                           <p className="text-[#6e6b66] text-[11px] mt-0.5">
+                            {packageLabel(item.packageCode || item.package_code) && `${packageLabel(item.packageCode || item.package_code)} • `}
                             Size: {item.selectedSize || item.size || 'Standard'}
                             {colorDisplay ? ` • ${colorDisplay}` : ''} • Qty: {itemQty}
                           </p>
@@ -739,6 +746,7 @@ export default function CheckoutPage({
                                 </p>
                               )}
                               <p className="text-[11.5px] text-[#8c867f] mt-1">
+                                {packageLabel(item.packageCode || item.package_code) && `${packageLabel(item.packageCode || item.package_code)} • `}
                                 Size: {item.selectedSize || item.size || 'Standard'}
                                 {colorDisplay ? ` • ${colorDisplay}` : ''}
                               </p>

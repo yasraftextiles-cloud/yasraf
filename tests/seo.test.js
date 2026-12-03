@@ -4,7 +4,8 @@ import { normalizeProduct } from '../src/utils/normalizeProduct.js';
 import { getPublicProductFacts } from '../src/utils/publicProductFacts.js';
 import { getSeoMetadata, getProductJsonLd } from '../src/utils/seo.js';
 import { buildSitemapXml, sitemapEntries } from '../server/seo/sitemap.js';
-import { makeSeoPageHandler, makeSitemapHandler } from '../server/seo/handlers.js';
+import { makeSeoPageHandler, makeSitemapHandler, makeProductFeedHandler } from '../server/seo/handlers.js';
+import { productFeedEntries } from '../server/seo/productFeed.js';
 import { createPublicData, resolvePublicConfig } from '../server/seo/publicData.js';
 import { sanitizeEditorialHtml } from '../server/seo/render.js';
 import { normalizeShippingConfig, shippingForSubtotal } from '../src/utils/shippingConfig.js';
@@ -78,6 +79,43 @@ test('public product HTML has unique canonical, real content and one schema befo
   assert.equal((html.match(/type="application\/ld\+json"/g) || []).length, 1);
   assert.match(html, /src="\/assets\/app.js"/);
   assert.doesNotMatch(html, /Embroidered Shirt \(3.15m\)/);
+});
+
+test('package feed links render the exact selected price, stock, variant and canonical', async () => {
+  const dual = {...product,package_mode:'both',title:'Garden Dress – 2PC / 3PC',variants:[
+    {id:'test-variant-s',size:'S',color:'Green',sku:'G-S',price:2699,stock:2},
+    {id:'test-variant-m',size:'M',color:'Green',sku:'G-M',price:2799,stock:0}
+  ]};
+  const entries=productFeedEntries([dual,{...dual,id:'draft',is_published:false,isPublished:false}]);
+  assert.equal(entries.length,4);
+  const selected=entries.find(e=>e.id==='test-variant-m-2pc');
+  assert.equal(selected.price,'2599.00 PKR');
+  assert.equal(selected.availability,'out_of_stock');
+  assert.match(selected.description,/Dupatta.*not included/i);
+  const newApi={...api,listProducts:async()=>[dual],findProduct:async()=>dual};
+  const feed=makeProductFeedHandler({api:newApi});
+  const res=await feed(request('/google-shopping.xml'));
+  assert.equal(res.status,200);
+  assert.match(res.headers.get('Content-Type'),/application\/xml/);
+  const xml=await res.text();
+  assert.equal((xml.match(/<item>/g)||[]).length,4);
+  assert.match(xml,/<g:price>2599\.00 PKR<\/g:price>/);
+  assert.match(xml,/package=2pc&amp;variant=test-variant-m/);
+  assert.equal((await feed(new Request('https://yasraftextiles.com/google-shopping.xml',{method:'POST'}))).status,405);
+  const handler=makeSeoPageHandler({template,api:newApi});
+  const html=await (await handler(new Request(selected.link))).text();
+  assert.match(html,/<link rel="canonical" href="https:\/\/yasraftextiles\.com\/products\/garden-dress">/);
+  assert.match(html,/<p class="seo-price">Rs\. 2,599 · 2PC<\/p>/);
+  assert.match(html,/Selected size: M/);
+  assert.match(html,/<p>Out of stock<\/p>/);
+  const json=JSON.parse(html.match(/<script id="dynamic-jsonld" type="application\/ld\+json">(.*?)<\/script>/s)[1]);
+  const groups=json['@graph'].filter(node=>node['@type']==='ProductGroup');
+  assert.equal(groups.length,2);
+  assert.equal(groups[0].productGroupID,dual.id+'-2pc');
+  const chosen=groups[0].hasVariant.find(node=>node.productID===selected.id);
+  assert.equal(chosen.offers.price,2599);
+  assert.equal(chosen.offers.url,selected.link);
+  assert.equal(chosen.offers.availability,'https://schema.org/OutOfStock');
 });
 
 test('blog HTML contains real article, safe formatted table, and canonical article schema', async () => {

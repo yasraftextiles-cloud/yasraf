@@ -32,14 +32,14 @@ function generateOrderEmailHtml({ orderNumber, orderId, customer, items, subtota
         <strong style="color: #1a1814; font-size: 13px;">${item.title || 'Product'}</strong>
         ${item.sku ? `<div style="font-family: monospace; font-size: 11px; color: #8c867f; margin-top: 2px;">SKU: ${item.sku}</div>` : ''}
         <div style="font-size: 11px; color: #67615c; margin-top: 2px;">
-          Size: ${item.size || 'Standard'} ${item.color ? `· Color: ${item.color}` : ''}
+          ${['2pc', '3pc'].includes(item.package_code) ? `Package: ${item.package_code.toUpperCase()} · ` : ''}Size: ${item.size || 'Standard'} ${item.color ? `· Color: ${item.color}` : ''}
         </div>
       </td>
       <td style="padding: 12px 10px; border-bottom: 1px solid #eee; text-align: center; font-size: 13px; color: #1a1814;">
         ${item.quantity}
       </td>
       <td style="padding: 12px 10px; border-bottom: 1px solid #eee; text-align: right; font-size: 13px; color: #1a1814; font-weight: 600;">
-        ${formatPKR(item.line_total || (item.unit_price * item.quantity))}
+        ${formatPKR(item.line_total ?? ((item.unit_price ?? item.price) * item.quantity))}
       </td>
     </tr>
   `).join('');

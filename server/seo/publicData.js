@@ -4,10 +4,10 @@ import { normalizeShippingConfig } from '../../src/utils/shippingConfig.js';
 
 const PRODUCT_FIELDS = [
   'id', 'slug', 'title', 'subheading', 'category', 'category_label', 'collections',
-  'price', 'original_price', 'badge', 'description', 'details', 'fabric', 'includes',
+  'price', 'original_price', 'package_mode', 'badge', 'description', 'details', 'fabric', 'includes',
   'care_instructions', 'images', 'colors', 'sizes', 'is_published', 'is_new',
   'is_featured', 'created_at', 'updated_at',
-  'product_variants(size,color,sku,price,stock,updated_at)'
+  'product_variants(id,size,color,sku,price,stock,updated_at)'
 ].join(',');
 
 const BLOG_SUMMARY_FIELDS = [

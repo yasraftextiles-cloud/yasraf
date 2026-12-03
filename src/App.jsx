@@ -11,8 +11,10 @@ import {
   syncCustomerCart, 
   mergeGuestCart, 
   clearCustomerCart, 
-  revalidateCartItems 
+  revalidateCartItems,
+  getCartItemKey
 } from './services/customerCartService';
+import { getProductSelection } from './utils/packagePricing.js';
 
 import Header from './components/Header';
 import NewArrivals from './components/NewArrivals';
@@ -271,36 +273,38 @@ function AppContent() {
     // Resolve existing catalog SKU if not directly attached, without generating any new SKU
     const catalogItem = products.find((p) => p.id === productToAdd.id);
     const existingSku = (productToAdd.sku || catalogItem?.sku)?.trim() || null;
-    const resolvedProduct = {
+    const candidate = {
       ...productToAdd,
       sku: existingSku || undefined
     };
+    const resolvedProduct = revalidateCartItems([candidate], products).validatedItems[0];
+    if (!resolvedProduct || resolvedProduct.isUnavailable || resolvedProduct.isOutOfStock) {
+      showToast('This selection is no longer available. Please choose another size or package.');
+      return;
+    }
 
     setCartItems((prev) => {
-      const existingIndex = prev.findIndex(
-        (item) =>
-          item.id === resolvedProduct.id &&
-          (item.variantId || '') === (resolvedProduct.variantId || '') &&
-          item.selectedSize === resolvedProduct.selectedSize &&
-          (item.selectedColor?.name || item.color) === (resolvedProduct.selectedColor?.name || resolvedProduct.color)
-      );
+      const existingIndex = prev.findIndex(item => getCartItemKey(item) === getCartItemKey(resolvedProduct));
+      const alreadyInBag = prev.filter(item => item.variantId && item.variantId === resolvedProduct.variantId)
+        .reduce((sum, item) => sum + (Number(item.quantity) || 1), 0);
+      const addedQuantity = Math.min(resolvedProduct.quantity || 1, Math.max(0, resolvedProduct.availableStock - alreadyInBag));
+      if (addedQuantity < 1) {
+        showToast('Available stock for this size is already in your bag.');
+        return prev;
+      }
 
       let nextCart;
       if (existingIndex > -1) {
         nextCart = [...prev];
-        nextCart[existingIndex].quantity += resolvedProduct.quantity || 1;
-        if (existingSku && !nextCart[existingIndex].sku) {
-          nextCart[existingIndex].sku = existingSku;
-        }
+        nextCart[existingIndex] = { ...resolvedProduct, quantity: (Number(prev[existingIndex].quantity) || 1) + addedQuantity };
       } else {
-        nextCart = [...prev, { ...resolvedProduct, quantity: resolvedProduct.quantity || 1 }];
+        nextCart = [...prev, { ...resolvedProduct, quantity: addedQuantity }];
       }
 
       persistCart(nextCart);
+      showToast(`Added "${productToAdd.title}" to bag!`);
       return nextCart;
     });
-
-    showToast(`Added "${productToAdd.title}" to bag!`);
   };
 
   const handleUpdateQuantity = (itemToUpdate, newQuantity) => {
@@ -311,13 +315,11 @@ function AppContent() {
 
     setCartItems((prev) => {
       const nextCart = prev.map((item) => {
-        if (
-          item.id === itemToUpdate.id &&
-          (item.variantId || '') === (itemToUpdate.variantId || '') &&
-          item.selectedSize === itemToUpdate.selectedSize &&
-          (item.selectedColor?.name || item.color) === (itemToUpdate.selectedColor?.name || itemToUpdate.color)
-        ) {
-          return { ...item, quantity: newQuantity };
+        if (getCartItemKey(item) === getCartItemKey(itemToUpdate)) {
+          const otherQty = prev.filter(other => other.variantId && other.variantId === item.variantId && getCartItemKey(other) !== getCartItemKey(item))
+            .reduce((sum, other) => sum + (Number(other.quantity) || 1), 0);
+          const max = Math.max(1, (Number(item.availableStock) || Number(item.quantity) || 1) - otherQty);
+          return { ...item, quantity: Math.min(newQuantity, max) };
         }
         return item;
       });
@@ -329,15 +331,7 @@ function AppContent() {
 
   const handleRemoveFromCart = (itemToRemove) => {
     setCartItems((prev) => {
-      const nextCart = prev.filter(
-        (item) =>
-          !(
-            item.id === itemToRemove.id &&
-            (item.variantId || '') === (itemToRemove.variantId || '') &&
-            item.selectedSize === itemToRemove.selectedSize &&
-            (item.selectedColor?.name || item.color) === (itemToRemove.selectedColor?.name || itemToRemove.color)
-          )
-      );
+      const nextCart = prev.filter(item => getCartItemKey(item) !== getCartItemKey(itemToRemove));
 
       persistCart(nextCart);
       return nextCart;
@@ -365,10 +359,8 @@ function AppContent() {
   // Revalidate cart items when catalog products update
   useEffect(() => {
     if (products.length > 0 && cartItems.length > 0) {
-      const { validatedItems, notices } = revalidateCartItems(cartItems, products);
-      if (notices.length > 0) {
-        setCartItems(validatedItems);
-      }
+      const { validatedItems } = revalidateCartItems(cartItems, products);
+      setCartItems(validatedItems);
     }
   }, [products]);
 
@@ -649,6 +641,7 @@ function AppContent() {
     updateDocumentSeo({
       page: currentPage,
       product: selectedProduct,
+      selection: selectedProduct ? getProductSelection(selectedProduct, window.location.search) : undefined,
       category: activeCategory,
       currency,
       blogPost: selectedBlogPost,
@@ -681,12 +674,17 @@ function AppContent() {
 
   // Trigger Buy Now direct single-item checkout without modifying cart
   const handleBuyNow = useCallback((productToBuy) => {
-    setBuyNowItem(productToBuy);
+    const item = revalidateCartItems([productToBuy], products).validatedItems[0];
+    if (!item || item.isUnavailable || item.isOutOfStock) {
+      showToast('This selection is no longer available. Please choose another size or package.');
+      return;
+    }
+    setBuyNowItem(item);
     try {
-      sessionStorage.setItem('yasraf_buy_now', JSON.stringify(productToBuy));
+      sessionStorage.setItem('yasraf_buy_now', JSON.stringify(item));
     } catch {}
     navigateTo('checkout');
-  }, []);
+  }, [products, showToast]);
 
   // Trigger standard full-cart checkout from Cart Drawer
   const handleOpenCartCheckout = useCallback((meta = null) => {
@@ -896,7 +894,7 @@ function AppContent() {
           {currentPage === 'checkout' && (
             <CheckoutPage
               cartItems={cartItems}
-              buyNowItem={buyNowItem}
+              buyNowItem={buyNowItem && products.length > 0 ? revalidateCartItems([buyNowItem], products).validatedItems[0] : buyNowItem}
               cartCheckoutMeta={cartCheckoutMeta}
               currency={currency}
               onBackToStore={() => navigateTo('home')}

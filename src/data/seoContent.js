@@ -41,7 +41,7 @@ export function getSiteFaqs(config) {
   },
   {
     question: 'What is the difference between a two-piece and three-piece suit?',
-    answer: 'A typical two-piece suit contains a shirt and trousers; a typical three-piece suit adds a coordinated dupatta. Some articles offer both options. Always confirm the inclusions listed for the specific dress you select.',
+    answer: 'A YASRAF 2PC suit includes a stitched shirt and trousers; a 3PC suit adds a dupatta. Select your package on the product page to see its exact price before ordering. For suits with both options, 2PC is Rs. 200 less when the 3PC listed price is under Rs. 3,000, or Rs. 400 less when it is Rs. 3,000 and above.',
     links: [{ label: '2-piece vs 3-piece shopping guide', href: '/blog/2-piece-vs-3-piece-suits-in-pakistan' }]
   },
   {

@@ -5,6 +5,7 @@ import { BRAND_SUMMARY, getSiteFaqs } from '../data/seoContent.js';
 import { getPublicProductFacts, plainText } from './publicProductFacts.js';
 import { getDefaultDisplayPrice } from './variantPricing.js';
 import { getProductSearchTitle } from './catalogDiscovery.js';
+import { getPackageMode, getPackagePrice, getPackageOptions, getProductSelection, packageContents, packageDescription, packageGroupId, packageOfferId, packageLabel, packageProductName, productSelectionQuery } from './packagePricing.js';
 
 export const PRODUCTION_DOMAIN = BRAND_CONFIG.productionDomain;
 
@@ -191,19 +192,23 @@ function positivePrice(value) {
   return value !== null && value !== '' && Number.isFinite(Number(value)) && Number(value) > 0;
 }
 
-export function getProductJsonLd(product) {
+export function getProductJsonLd(product, selection = null) {
   if (!product) return null;
   const canonical = PRODUCTION_DOMAIN + '/products/' + getProductSlug(product);
   const facts = getPublicProductFacts(product);
   const images = getProductImages(product);
-  const price = getDefaultDisplayPrice(product);
+  const variant = selection?.variant;
+  const code = selection?.packageCode;
+  const exactSelection = Boolean(variant?.id && code && code !== 'standard');
+  const price = exactSelection ? getPackagePrice(product, variant, code) : getDefaultDisplayPrice(product);
+  const url = exactSelection ? canonical + productSelectionQuery(variant, code) : canonical;
   const schema = {
     '@context': 'https://schema.org',
     '@type': 'Product',
-    '@id': canonical + '#product',
-    name: plainText(product.title),
-    url: canonical,
-    description: facts.description || plainText(product.title) + ' by YASRAF Textiles',
+    '@id': exactSelection ? canonical + '#offer-' + packageOfferId(variant,code) : canonical + '#product',
+    name: exactSelection ? `${packageProductName(product,code)} — ${variant.size}, ${variant.color}` : plainText(product.title),
+    url,
+    description: (exactSelection ? packageDescription(product,code) : facts.description) || plainText(product.title) + ' by YASRAF Textiles',
     brand: { '@type': 'Brand', name: 'YASRAF Textiles' }
   };
   if (images.length) schema.image = images;
@@ -212,20 +217,54 @@ export function getProductJsonLd(product) {
   if (facts.colors.length) schema.color = facts.colors;
   if (facts.sizes.length) schema.size = facts.sizes;
   if (product.categoryLabel) schema.category = plainText(product.categoryLabel);
+  if (exactSelection) {
+    schema.productID = packageOfferId(variant, code);
+    if (variant.sku) schema.sku = String(variant.sku);
+    schema.size = variant.size;
+    schema.color = variant.color;
+    schema.additionalProperty = { '@type': 'PropertyValue', name: 'Package', value: packageLabel(code) + ': ' + packageContents(code) };
+  }
   if (positivePrice(price)) {
     schema.offers = {
       '@type': 'Offer',
-      url: canonical,
+      url,
       priceCurrency: 'PKR',
       price,
       itemCondition: 'https://schema.org/NewCondition',
       seller: { '@type': 'Organization', '@id': PRODUCTION_DOMAIN + '/#organization', name: 'YASRAF Textiles' }
     };
-    if (typeof product.inStock === 'boolean') {
+    if (exactSelection) {
+      schema.offers.availability = 'https://schema.org/' + (Number(variant.stock) > 0 ? 'InStock' : 'OutOfStock');
+    } else if (typeof product.inStock === 'boolean') {
       schema.offers.availability = 'https://schema.org/' + (product.inStock ? 'InStock' : 'OutOfStock');
     }
   }
   return schema;
+}
+
+// A package is a distinct garment set, not another size or color. Each
+// package has its own group of actual size/color variants and exact URL.
+export function getProductVariantGroups(product, selection = getProductSelection(product)) {
+  const canonical = PRODUCTION_DOMAIN + '/products/' + getProductSlug(product);
+  const facts = getPublicProductFacts(product);
+  const variants = (product.variants || product.product_variants || []).filter(v => v.id && v.size && v.color);
+  if (getPackageMode(product) === 'standard' || !variants.length) return [getProductJsonLd(product)];
+  const options = getPackageOptions(product,selection.variant).map(o=>o.code);
+  const codes = [selection.packageCode, ...options.filter(c=>c!==selection.packageCode)].filter(Boolean);
+  return codes.map(code => {
+    const rows = variants.filter(v => positivePrice(getPackagePrice(product,v,code)));
+    const hasVariant = rows.map(v => getProductJsonLd(product,{variant:v,packageCode:code}));
+    if (!hasVariant.length) return null;
+    const variesBy = [new Set(rows.map(v=>v.size)).size>1 && 'https://schema.org/size',new Set(rows.map(v=>v.color)).size>1 && 'https://schema.org/color'].filter(Boolean);
+    if (!variesBy.length) return hasVariant[0];
+    return {
+      '@type': 'ProductGroup', '@id': canonical + '#group-' + code,
+      productGroupID: packageGroupId(product,code), name: packageProductName(product,code),
+      url: canonical + productSelectionQuery(null,code),
+      description: packageDescription(product,code), brand: {'@type':'Brand',name:'YASRAF Textiles'},
+      ...(facts.fabric ? {material:facts.fabric} : {}), image: getProductImages(product), variesBy, hasVariant
+    };
+  }).filter(Boolean);
 }
 
 export function getOrganizationAndWebsiteJsonLd() {
@@ -275,7 +314,7 @@ function graph(...nodes) {
 
 // This is pure data. The same metadata is used on the server and during client navigation.
 export function getSeoMetadata({
-  page = 'home', product = null, category = 'all', blogPost = null, collectionIndexable = true, shippingConfig
+  page = 'home', product = null, category = 'all', blogPost = null, collectionIndexable = true, shippingConfig, selection
 } = {}) {
   if (page === 'catalog-loading' || (page === 'product' && !product) ||
       (page === 'blog-post' && !blogPost)) return null;
@@ -303,7 +342,7 @@ export function getSeoMetadata({
     const trail = [{ name: 'Collections', path: '/collections' }];
     if (categoryInfo.canonicalPath !== '/collections') trail.push({ name: categoryInfo.h1, path: categoryInfo.canonicalPath });
     trail.push({ name, path: canonicalPath });
-    jsonLdData = graph(getProductJsonLd(product), breadcrumb(trail));
+    jsonLdData = graph(...getProductVariantGroups(product,selection || getProductSelection(product)), breadcrumb(trail));
     if (product.isPublished === false || product.is_published === false) robots = 'noindex, nofollow';
   } else if (page === 'collections') {
     const info = getCollectionSeoData(category);

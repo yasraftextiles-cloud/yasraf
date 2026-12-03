@@ -330,6 +330,7 @@ export default function AccountPage({
           id: catalogMatch.id,
           productId: catalogMatch.id,
           variantId: variantMatch ? variantMatch.id : null,
+          packageCode: item.package_code || item.packageCode || 'standard',
           sku: (variantMatch?.sku || catalogMatch.sku || item.sku) || undefined,
           price: currentPrice,
           selectedSize: variantMatch ? variantMatch.size : (item.size || null),

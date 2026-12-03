@@ -8,6 +8,7 @@
     "dev": "npm run prepare:seo && node scripts/prepare-seo-runtime.js --dev && vite",
     "build": "npm run prepare:seo && vite build && node scripts/prepare-seo-runtime.js",
     "test:seo": "npm run prepare:seo && node --test tests/seo.test.js",
+    "test:packages": "node --test tests/packages.test.js tests/package-db.test.js",
     "lint": "oxlint",
     "preview": "vite preview"
   },
@@ -24,6 +25,7 @@
     "tus-js-client": "4.3.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.1",
     "@tailwindcss/vite": "^4.3.3",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",

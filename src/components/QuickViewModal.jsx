@@ -14,7 +14,9 @@ import { CURRENCIES } from '../data/products';
 import { BRAND_CONFIG } from '../data/brandConfig';
 import { WhatsAppIcon } from './SocialIcons';
 import { useShippingConfig } from '../context/ShippingConfigContext.jsx';
-import { findCatalogVariant, getVariantDisplayPrice } from '../utils/variantPricing.js';
+import { findCatalogVariant } from '../utils/variantPricing.js';
+import { getPackageMode, getPackagePrice, isDiscountedPackage, resolvePackageCode } from '../utils/packagePricing.js';
+import PackageSelector from './PackageSelector.jsx';
 import { hasMultiplePackageOptions, PACKAGE_PRICE_NOTICE } from '../utils/catalogDiscovery.js';
 
 export default function QuickViewModal({
@@ -32,6 +34,7 @@ export default function QuickViewModal({
 }) {
   const [activeImage, setActiveImage] = useState(product?.image || '');
   const [selectedSize, setSelectedSize] = useState(product?.sizes ? product.sizes[0] : 'Standard');
+  const [selectedPackage, setSelectedPackage] = useState(resolvePackageCode(product || {}));
   const [quantity, setQuantity] = useState(1);
   const [addedSuccess, setAddedSuccess] = useState(false);
   const { freeShippingThreshold } = useShippingConfig();
@@ -40,6 +43,7 @@ export default function QuickViewModal({
     if (product) {
       setActiveImage(product.image);
       setSelectedSize(product.sizes ? product.sizes[0] : 'Standard');
+      setSelectedPackage(resolvePackageCode(product));
       setQuantity(1);
       setAddedSuccess(false);
     }
@@ -50,9 +54,11 @@ export default function QuickViewModal({
   const curr = CURRENCIES[currency] || CURRENCIES.PKR;
   const selectedColor = product.colors?.[0]?.name || product.colors?.[0] || 'Standard';
   const matchedVariant = findCatalogVariant(product, selectedSize, selectedColor);
-  const displayPrice = getVariantDisplayPrice(product, matchedVariant);
+  const packageCode = resolvePackageCode(product, selectedPackage) || resolvePackageCode(product);
+  const displayPrice = getPackagePrice(product, matchedVariant, packageCode) ?? 0;
+  const inStock = Boolean(matchedVariant && Number(matchedVariant.stock)>0 && displayPrice);
   const convertedPrice = Math.round(displayPrice * curr.rate).toLocaleString();
-  const convertedOriginal = Number(product.originalPrice) > displayPrice
+  const convertedOriginal = !isDiscountedPackage(product, packageCode) && Number(product.originalPrice) > displayPrice
     ? Math.round(product.originalPrice * curr.rate).toLocaleString() 
     : null;
 
@@ -61,12 +67,15 @@ export default function QuickViewModal({
     : null;
 
   const handleAdd = () => {
+    if (!matchedVariant || Number(matchedVariant.stock) < quantity || !displayPrice) return;
     onAddToCart({
       ...product,
       price: displayPrice,
+      packageCode,
       variantId: matchedVariant?.id || null,
       sku: matchedVariant?.sku || product.sku,
       selectedColor,
+      color: matchedVariant.color,
       image: activeImage,
       selectedSize,
       quantity
@@ -78,13 +87,16 @@ export default function QuickViewModal({
   };
 
   const handleBuyNow = () => {
+    if (!matchedVariant || Number(matchedVariant.stock) < quantity || !displayPrice) return;
     if (onDirectBuyNow) {
       onDirectBuyNow({
         ...product,
         price: displayPrice,
+        packageCode,
         variantId: matchedVariant?.id || null,
         sku: matchedVariant?.sku || product.sku,
         selectedColor,
+        color: matchedVariant.color,
         image: activeImage,
         selectedSize,
         quantity
@@ -94,7 +106,7 @@ export default function QuickViewModal({
     }
   };
 
-  const whatsAppUrl = BRAND_CONFIG.getWhatsAppOrderUrl({ ...product, price: displayPrice }, selectedSize, selectedColor);
+  const whatsAppUrl = BRAND_CONFIG.getWhatsAppOrderUrl({ ...product, price: displayPrice, packageCode }, selectedSize, selectedColor);
 
   // Clean Related products (3 max)
   const relatedProducts = (allProducts || [])
@@ -290,18 +302,19 @@ export default function QuickViewModal({
 
               <span style={{
                 fontSize: '0.68rem',
-                color: '#1d4838',
+                color: inStock ? '#1d4838' : '#a4574b',
                 fontWeight: 600,
                 marginLeft: 'auto',
                 letterSpacing: '0.04em'
               }}>
-                ● IN STOCK
+                ● {inStock ? 'IN STOCK' : 'UNAVAILABLE'}
               </span>
             </div>
 
 
 
-            {hasMultiplePackageOptions(product) && <p className="text-[12px] leading-relaxed text-[#67615c] mb-4">{PACKAGE_PRICE_NOTICE}</p>}
+            {getPackageMode(product) === 'standard' && hasMultiplePackageOptions(product) && <p className="text-[12px] leading-relaxed text-[#67615c] mb-4">{PACKAGE_PRICE_NOTICE}</p>}
+            <div className="mb-5"><PackageSelector product={product} variant={matchedVariant} value={packageCode} currency={curr} onChange={setSelectedPackage} /></div>
 
             {/* Size Selector + Size Guide */}
             <div style={{ marginBottom: '1.4rem' }}>
@@ -445,6 +458,7 @@ export default function QuickViewModal({
               <div style={{ display: 'flex', gap: '0.65rem' }}>
                 <button
                   onClick={handleAdd}
+                  disabled={!inStock}
                   style={{
                     flex: 1,
                     padding: '0.95rem 1.4rem',
@@ -469,6 +483,7 @@ export default function QuickViewModal({
 
                 <button
                   onClick={handleBuyNow}
+                  disabled={!inStock}
                   style={{
                     flex: 1,
                     padding: '0.95rem 1.4rem',

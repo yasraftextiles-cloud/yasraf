@@ -1,4 +1,6 @@
 import { supabase, isSupabaseConfigured } from '../lib/supabase.js';
+import { findCatalogVariant } from '../utils/variantPricing.js';
+import { getPackagePrice, isDiscountedPackage, resolvePackageCode } from '../utils/packagePricing.js';
 
 // Cache known cart versions per user in memory to manage optimistic concurrency
 const cartVersionCache = new Map();
@@ -10,8 +12,9 @@ export function getCartItemKey(item) {
   const pid = item.productId || item.id || '';
   const vid = item.variantId || '';
   const size = item.selectedSize || item.size || '';
-  const color = item.selectedColor?.name || (typeof item.color === 'string' ? item.color : '') || '';
-  return `${pid}__${vid}__${size}__${color}`;
+  const color = item.selectedColor?.name || item.color || item.selectedColor || '';
+  const code = item.packageCode || item.package_code || 'standard';
+  return JSON.stringify([pid, vid || `${size}__${color}`, code]);
 }
 
 export function getCachedCartVersion(userId) {
@@ -73,6 +76,7 @@ export async function fetchCustomerCart(userId, catalogProducts = []) {
       id: r.product_id,
       productId: r.product_id,
       variantId: r.variant_id,
+      packageCode: r.package_code || 'standard',
       selectedSize: r.size,
       size: r.size,
       selectedColor: r.color ? { name: r.color } : null,
@@ -104,6 +108,7 @@ export function formatCartItemsForRpc(cartItems = []) {
     .map(item => ({
       productId: String(item.productId || item.id).trim(),
       variantId: item.variantId || null,
+      packageCode: item.packageCode || item.package_code || undefined,
       size: item.selectedSize || item.size || null,
       color: item.selectedColor?.name || (typeof item.color === 'string' ? item.color.trim() : null),
       quantity: Math.max(1, parseInt(item.quantity, 10) || 1)
@@ -293,6 +298,7 @@ export function revalidateCartItems(items = [], catalogProducts = []) {
 
   const validatedItems = [];
   const notices = [];
+  const remainingStock = new Map();
 
   for (const item of items) {
     const prodId = item.id || item.productId;
@@ -324,6 +330,16 @@ export function revalidateCartItems(items = [], catalogProducts = []) {
     }
 
     const variants = liveProd.variants || liveProd.product_variants || [];
+    const packageCode = resolvePackageCode(liveProd, item.packageCode || item.package_code);
+    if (!packageCode) {
+      notices.push(`The selected package for "${liveProd.title}" is no longer available. Please choose a new package.`);
+      validatedItems.push({ ...item, productId: liveProd.id, title: liveProd.title, isUnavailable: true, isOutOfStock: false, availableStock: 0 });
+      continue;
+    }
+    // Legacy bags used the single listed price (now the default 3PC).
+    if (packageCode !== item.packageCode && packageCode !== 'standard') {
+      notices.push(`Package for "${liveProd.title}" updated to ${packageCode.toUpperCase()}.`);
+    }
 
     if (variants.length > 0) {
       // Match variant strictly by ID first, then by exact size and color
@@ -335,15 +351,8 @@ export function revalidateCartItems(items = [], catalogProducts = []) {
 
       if (!matchedVariant) {
         const itemSize = item.selectedSize || item.size;
-        const itemColor = item.selectedColor?.name || (typeof item.color === 'string' ? item.color : null);
-
-        if (itemSize) {
-          matchedVariant = variants.find(v => {
-            const sizeMatches = v.size && v.size.toLowerCase() === itemSize.toLowerCase();
-            const colorMatches = !itemColor || !v.color || v.color.toLowerCase() === itemColor.toLowerCase();
-            return sizeMatches && colorMatches;
-          });
-        }
+        const itemColor = item.selectedColor?.name || item.color || item.selectedColor;
+        if (itemSize) matchedVariant = findCatalogVariant(liveProd, itemSize, itemColor);
       }
 
       // DO NOT fallback to variants[0]!
@@ -365,9 +374,15 @@ export function revalidateCartItems(items = [], catalogProducts = []) {
       }
 
       // Exact matched variant exists in catalog
-      const currentPrice = Number(matchedVariant.price !== undefined ? matchedVariant.price : liveProd.price);
+      const currentPrice = getPackagePrice(liveProd, matchedVariant, packageCode);
+      if (currentPrice === null) {
+        notices.push(`The selected package for "${liveProd.title}" has no valid price.`);
+        validatedItems.push({ ...item, productId: liveProd.id, title: liveProd.title, isUnavailable: true, isOutOfStock: false, availableStock: 0 });
+        continue;
+      }
       // DO NOT invent stock=14! Use real variant stock (or 0 if missing)
-      const availableStock = matchedVariant.stock !== undefined ? Number(matchedVariant.stock) : 0;
+      const stock = Math.max(0, Number(matchedVariant.stock) || 0);
+      const availableStock = remainingStock.get(matchedVariant.id) ?? stock;
       let adjustedQty = Math.max(1, parseInt(item.quantity, 10) || 1);
 
       if (availableStock <= 0) {
@@ -378,6 +393,7 @@ export function revalidateCartItems(items = [], catalogProducts = []) {
           title: liveProd.title,
           image: liveProd.image || (Array.isArray(liveProd.images) ? liveProd.images[0] : null) || item.image,
           variantId: matchedVariant.id,
+          packageCode,
           sku: matchedVariant.sku || liveProd.sku || item.sku || undefined,
           price: currentPrice,
           selectedSize: matchedVariant.size,
@@ -396,6 +412,7 @@ export function revalidateCartItems(items = [], catalogProducts = []) {
         notices.push(`Quantity for "${liveProd.title}" (${matchedVariant.size}) was adjusted to available stock (${availableStock}).`);
         adjustedQty = availableStock;
       }
+      remainingStock.set(matchedVariant.id, availableStock - adjustedQty);
 
       if (item.price && Number(item.price) !== currentPrice) {
         notices.push(`Price for "${liveProd.title}" updated to current catalog price (Rs. ${currentPrice.toLocaleString('en-PK')}).`);
@@ -408,21 +425,26 @@ export function revalidateCartItems(items = [], catalogProducts = []) {
         title: liveProd.title,
         image: liveProd.image || (Array.isArray(liveProd.images) ? liveProd.images[0] : null) || item.image,
         variantId: matchedVariant.id,
+        packageCode,
         sku: matchedVariant.sku || liveProd.sku || item.sku || undefined,
         price: currentPrice,
-        originalPrice: liveProd.originalPrice,
+        originalPrice: isDiscountedPackage(liveProd, packageCode) ? null : liveProd.originalPrice,
         selectedSize: matchedVariant.size,
         size: matchedVariant.size,
         selectedColor: matchedVariant.color ? { name: matchedVariant.color } : null,
         color: matchedVariant.color || null,
         quantity: adjustedQty,
-        availableStock,
+        availableStock: stock,
         isOutOfStock: false,
         isUnavailable: false
       });
     } else {
       // Product without variants (flat catalog item)
-      const currentPrice = Number(liveProd.price);
+      const currentPrice = getPackagePrice(liveProd, null, packageCode);
+      if (currentPrice === null) {
+        validatedItems.push({ ...item, productId: liveProd.id, title: liveProd.title, isUnavailable: true, isOutOfStock: false, availableStock: 0 });
+        continue;
+      }
       // DO NOT invent stock=14! Use real stockCount or stock or 0
       const availableStock = liveProd.stockCount !== undefined 
         ? Number(liveProd.stockCount) 
@@ -437,6 +459,7 @@ export function revalidateCartItems(items = [], catalogProducts = []) {
           title: liveProd.title,
           image: liveProd.image || item.image,
           price: currentPrice,
+          packageCode,
           isOutOfStock: true,
           isUnavailable: false,
           availableStock: 0,
@@ -461,9 +484,10 @@ export function revalidateCartItems(items = [], catalogProducts = []) {
         title: liveProd.title,
         image: liveProd.image || item.image,
         variantId: null,
+        packageCode,
         sku: liveProd.sku || item.sku || undefined,
         price: currentPrice,
-        originalPrice: liveProd.originalPrice,
+        originalPrice: isDiscountedPackage(liveProd, packageCode) ? null : liveProd.originalPrice,
         selectedSize: item.selectedSize || item.size || null,
         size: item.selectedSize || item.size || null,
         selectedColor: item.selectedColor || null,

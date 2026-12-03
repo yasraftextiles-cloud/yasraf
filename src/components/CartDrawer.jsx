@@ -6,6 +6,7 @@ import {
 import { CURRENCIES } from '../data/products';
 import { useShippingConfig } from '../context/ShippingConfigContext.jsx';
 import { shippingForSubtotal } from '../utils/shippingConfig.js';
+import { packageLabel } from '../utils/packagePricing.js';
 import './CartDrawer.css';
 
 // Safe attribute extractors to prevent "Objects are not valid as a React child" crashes
@@ -250,7 +251,7 @@ export default function CartDrawer({
                   const sizeStr = getItemSize(item);
                   const titleStr = getItemTitle(item);
                   const imageStr = getItemImage(item);
-                  const itemKey = `${item?.id || 'item'}-${sizeStr}-${colorStr}-${index}`;
+                  const itemKey = `${item?.id || 'item'}-${sizeStr}-${colorStr}-${item?.packageCode || 'standard'}-${index}`;
                   const itemQty = Math.max(1, parseInt(item?.quantity, 10) || 1);
                   const itemPrice = Number(item?.price) || 0;
                   const itemTotalPrice = Math.round(itemPrice * itemQty * currRate);
@@ -292,6 +293,7 @@ export default function CartDrawer({
 
                         {/* Selected Variants */}
                         <div className="cart-item-meta">
+                          {packageLabel(item.packageCode || item.package_code) && <><span>Package: <strong>{packageLabel(item.packageCode || item.package_code)}</strong></span><span style={{ margin: '0 0.35rem', color: '#d5cfc4' }}>•</span></>}
                           <span>Size: <strong>{sizeStr}</strong></span>
                           <span style={{ margin: '0 0.35rem', color: '#d5cfc4' }}>•</span>
                           <span>Color: <strong>{colorStr}</strong></span>

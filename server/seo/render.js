@@ -4,6 +4,7 @@ import { BRAND_CONFIG } from '../../src/data/brandConfig.js';
 import { BRAND_SUMMARY, ABOUT_SECTIONS, getSiteFaqs } from '../../src/data/seoContent.js';
 import { getPublicProductFacts } from '../../src/utils/publicProductFacts.js';
 import { getDefaultDisplayPrice } from '../../src/utils/variantPricing.js';
+import { getPackageMode, getPackageOptions, getPackagePrice, getProductSelection, packageLabel, productSelectionQuery } from '../../src/utils/packagePricing.js';
 import { getCollectionBuyerGuide, getProductGuideLinks, hasMultiplePackageOptions, PACKAGE_PRICE_NOTICE } from '../../src/utils/catalogDiscovery.js';
 import { normalizeShippingConfig } from '../../src/utils/shippingConfig.js';
 import {
@@ -84,11 +85,13 @@ export function sanitizeEditorialHtml(rawHtml) {
   });
 }
 
-function renderProduct(product) {
+function renderProduct(product, selection = getProductSelection(product)) {
   const facts = getPublicProductFacts(product);
   const images = getProductImages(product);
   const categoryInfo = getCollectionSeoData(product.category || 'all');
-  const displayPrice = getDefaultDisplayPrice(product);
+  const displayPrice = getPackagePrice(product,selection.variant,selection.packageCode) ?? getDefaultDisplayPrice(product);
+  const priceOptions = getPackageOptions(product,selection.variant);
+  const available = selection.variant ? Number(selection.variant.stock) > 0 : product.inStock;
   const guides = getProductGuideLinks(product);
   const factRows = [
     facts.fabric && ['Fabric', facts.fabric],
@@ -102,9 +105,11 @@ function renderProduct(product) {
     image(images[0], product.title + ' — YASRAF product photograph') +
     '</div><div><p class="seo-eyebrow">' + link(categoryInfo.canonicalPath, product.categoryLabel || categoryInfo.h1) + '</p>' +
     '<h1>' + esc(product.title) + '</h1>' +
-    (priceText(displayPrice) ? '<p class="seo-price">' + esc(priceText(displayPrice)) + '</p>' : '') +
-    (hasMultiplePackageOptions(product) ? '<p>' + esc(PACKAGE_PRICE_NOTICE) + '</p>' : '') +
-    (typeof product.inStock === 'boolean' ? '<p>' + (product.inStock ? 'In stock' : 'Out of stock') + '</p>' : '') +
+    (priceText(displayPrice) ? '<p class="seo-price">' + esc(priceText(displayPrice)) + (packageLabel(selection.packageCode) ? ' · ' + packageLabel(selection.packageCode) : '') + '</p>' : '') +
+    (priceOptions.length > 1 ? '<h2>Select package</h2><ul>' + priceOptions.map(option => '<li>' + link('/products/' + getProductSlug(product) + productSelectionQuery(selection.variant,option.code),option.label + ' — ' + priceText(option.price)) + ' (' + esc(option.includes) + ')</li>').join('') + '</ul>' : '') +
+    (getPackageMode(product)==='standard' && hasMultiplePackageOptions(product) ? '<p>' + esc(PACKAGE_PRICE_NOTICE) + '</p>' : '') +
+    (selection.variant?.id ? '<p>Selected size: ' + esc(selection.variant.size) + ' · Colour: ' + esc(selection.variant.color) + '</p>' : '') +
+    (typeof available === 'boolean' ? '<p>' + (available ? 'In stock' : 'Out of stock') + '</p>' : '') +
     (facts.description ? '<p>' + esc(facts.description) + '</p>' : '') +
     '<h2>Product details</h2><dl>' + rows + '</dl>' +
     (facts.details.length ? '<ul>' + facts.details.map(detail => '<li>' + esc(detail) + '</li>').join('') + '</ul>' : '') +
@@ -170,7 +175,7 @@ function renderShipping(shippingConfig = normalizeShippingConfig()) {
     '<p>For help with an order, ' + link('/contact', 'contact YASRAF customer care') + '.</p></section>';
 }
 
-function pageContent({ page, product, blogPost, products = [], posts = [], category = 'all', shippingConfig }) {
+function pageContent({ page, product, selection, blogPost, products = [], posts = [], category = 'all', shippingConfig }) {
   switch (page) {
     case 'home': return '<section><h1>YASRAF Textiles — Pakistani Women’s Clothing</h1>' +
       '<p class="seo-lede">' + esc(BRAND_SUMMARY) + '</p><h2>Explore our collections</h2>' +
@@ -179,7 +184,7 @@ function pageContent({ page, product, blogPost, products = [], posts = [], categ
       }))]) + (products.length ? '<h2>Discover our dresses</h2>' + productList(products.slice(0, 8), true, false) : '') +
       '<h2>The Atelier Journal</h2>' + (posts.length ? blogList(posts.slice(0, 4)) : '<p>' + link('/blog', 'Read our fabric, sizing and fashion guides') + '</p>') +
       '<p>' + link('/faq', 'Find answers about sizes, orders and delivery') + '</p></section>';
-    case 'product': return renderProduct(product);
+    case 'product': return renderProduct(product, selection);
     case 'collections': {
       const info = getCollectionSeoData(category);
       const filtered = products.filter(p => matchesCategory(p, normalizeCollectionSlug(category)));

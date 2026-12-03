@@ -7,6 +7,8 @@ import { createPublicData, loadPublicCatalogue, resolvePublicConfig } from './pu
 import { buildSitemapXml } from './sitemap.js';
 import { renderPageHtml } from './render.js';
 import { normalizeShippingConfig } from '../../src/utils/shippingConfig.js';
+import { getProductSelection } from '../../src/utils/packagePricing.js';
+import { buildProductFeedXml } from './productFeed.js';
 
 const STATIC_PAGES = new Set(['about', 'contact', 'shipping', 'faq']);
 
@@ -85,7 +87,7 @@ export function makeSeoPageHandler({ template, builtConfig, api: injectedApi } =
         if (route.page === 'product') {
           const product = await api.findProduct(route.slug);
           if (!product) state = { page: '404' };
-          else state = { page: 'product', product };
+          else state = { page: 'product', product, selection: getProductSelection(product, new URL(req.url).search) };
         } else if (route.page === 'blog-post') {
           const blogPost = await api.findPost(route.slug);
           state = blogPost ? { page: 'blog-post', blogPost } : { page: '404' };
@@ -148,6 +150,21 @@ export function makeSitemapHandler({ builtConfig, api: injectedApi } = {}) {
       return new Response(req.method === 'HEAD' ? null : 'Sitemap temporarily unavailable. Please retry.', {
         status: 503, headers: { ...commonHeaders(), 'Cache-Control': 'no-store', 'Retry-After': '60' }
       });
+    }
+  };
+}
+
+export function makeProductFeedHandler({ builtConfig, api: injectedApi } = {}) {
+  return async req => {
+    if (!['GET','HEAD'].includes(req.method)) return new Response(null,{ status:405,headers:{Allow:'GET, HEAD'} });
+    try {
+      const api = injectedApi || createPublicData(resolvePublicConfig(process.env,builtConfig));
+      const xml = buildProductFeedXml(await api.listProducts());
+      return new Response(req.method==='HEAD' ? null : xml, { headers:{
+        ...commonHeaders(), 'Content-Type':'application/xml; charset=utf-8', 'Cache-Control':'public, max-age=60, must-revalidate'
+      } });
+    } catch {
+      return new Response(req.method==='HEAD' ? null : 'Product data temporarily unavailable. Please retry.', {status:503,headers:{...commonHeaders(),'Cache-Control':'no-store','Retry-After':'60'}});
     }
   };
 }

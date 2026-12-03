@@ -10,7 +10,10 @@ import ProductCard from '../components/ProductCard';
 import ProductVideo from '../components/ProductVideo.jsx';
 import { WhatsAppIcon } from '../components/SocialIcons';
 import { useShippingConfig } from '../context/ShippingConfigContext.jsx';
-import { findCatalogVariant, getVariantDisplayPrice } from '../utils/variantPricing.js';
+import { findCatalogVariant } from '../utils/variantPricing.js';
+import { getPackageMode, getPackagePrice, getProductSelection, isDiscountedPackage, packageContents, productSelectionQuery, resolvePackageCode } from '../utils/packagePricing.js';
+import PackageSelector from '../components/PackageSelector.jsx';
+import { updateDocumentSeo } from '../utils/seo.js';
 import { getPublicProductFacts } from '../utils/publicProductFacts.js';
 import { getProductGuideLinks, hasMultiplePackageOptions, PACKAGE_PRICE_NOTICE } from '../utils/catalogDiscovery.js';
 
@@ -30,8 +33,11 @@ export default function ProductDetailPage({
   const curr = CURRENCIES[currency] || CURRENCIES.PKR;
   const { freeShippingThreshold } = useShippingConfig();
   const [selectedImage, setSelectedImage] = useState(0);
-  const [selectedSize, setSelectedSize] = useState('M');
-  const [selectedColor, setSelectedColor] = useState(null);
+  const initialSelection = getProductSelection(product || {}, window.location.search);
+  const [selectedSize, setSelectedSize] = useState(initialSelection.variant?.size || product?.sizes?.[0] || 'M');
+  const colorForVariant = variant => product?.colors?.find(c => c.name?.toLowerCase() === variant?.color?.toLowerCase()) || product?.colors?.[0] || { name: 'Original', hex: '#d4c5b9' };
+  const [selectedColor, setSelectedColor] = useState(colorForVariant(initialSelection.variant));
+  const [selectedPackage, setSelectedPackage] = useState(initialSelection.packageCode);
   const [quantity, setQuantity] = useState(1);
   const [openAccordion, setOpenAccordion] = useState('details');
   const [copiedLink, setCopiedLink] = useState(false);
@@ -41,12 +47,28 @@ export default function ProductDetailPage({
     window.scrollTo({ top: 0, behavior: 'smooth' });
     if (product) {
       setSelectedImage(0);
-      setSelectedSize(product.sizes?.[0] || 'M');
-      setSelectedColor(product.colors?.[0] || { name: 'Original', hex: '#d4c5b9' });
+      const selection = getProductSelection(product, window.location.search);
+      setSelectedSize(selection.variant?.size || product.sizes?.[0] || 'M');
+      setSelectedColor(colorForVariant(selection.variant));
+      setSelectedPackage(selection.packageCode);
       setQuantity(1);
       setValidationError(null);
     }
   }, [product]);
+
+  const matchedVariant = findCatalogVariant(product || {}, selectedSize, selectedColor || product?.colors?.[0]);
+  const packageCode = resolvePackageCode(product || {}, selectedPackage) || resolvePackageCode(product || {});
+
+  // Change the shareable selection only on customer input, not during
+  // the initial catalogue load or a product-to-product navigation.
+  const selectOption = (size, color, code) => {
+    const variant = findCatalogVariant(product, size, color);
+    const url = new URL(window.location.href);
+    url.search = productSelectionQuery(variant, code);
+    window.history.replaceState(window.history.state, '', url);
+    updateDocumentSeo({ page: 'product', product, selection: { variant, packageCode: code } });
+    setValidationError(null);
+  };
 
   if (!product) return null;
 
@@ -55,10 +77,10 @@ export default function ProductDetailPage({
     : [product.image, product.secondaryImage].filter(Boolean);
 
   // Resolve existing product or variant SKU strictly without generating new ones
-  const matchedVariant = findCatalogVariant(product, selectedSize, selectedColor || product.colors?.[0]);
-  const displayPrice = getVariantDisplayPrice(product, matchedVariant);
+  const displayPrice = getPackagePrice(product, matchedVariant, packageCode) ?? 0;
+  const inStock = Boolean(matchedVariant && Number(matchedVariant.stock)>0 && displayPrice);
   const convertedPrice = Math.round(displayPrice * curr.rate).toLocaleString();
-  const convertedOriginal = Number(product.originalPrice) > displayPrice
+  const convertedOriginal = !isDiscountedPackage(product, packageCode) && Number(product.originalPrice) > displayPrice
     ? Math.round(product.originalPrice * curr.rate).toLocaleString() : null;
   const discountPercent = convertedOriginal
     ? Math.round(((product.originalPrice - displayPrice) / product.originalPrice) * 100) : 0;
@@ -75,6 +97,10 @@ export default function ProductDetailPage({
       setValidationError('Please select a color to continue.');
       return false;
     }
+    if (!matchedVariant || Number(matchedVariant.stock) < quantity || !displayPrice) {
+      setValidationError('This selection is unavailable in the requested quantity. Please choose an available size.');
+      return false;
+    }
     setValidationError(null);
     return true;
   };
@@ -85,10 +111,12 @@ export default function ProductDetailPage({
       onAddToCart({
         ...product,
         price: displayPrice,
+        packageCode,
         variantId: matchedVariant?.id || product.variantId || null,
         sku: productSku || undefined,
         selectedSize: selectedSize || 'Standard',
         selectedColor: selectedColor?.name || 'Standard',
+        color: matchedVariant?.color || selectedColor?.name,
         quantity
       });
     }
@@ -100,11 +128,12 @@ export default function ProductDetailPage({
       onBuyNow({
         ...product,
         productId: product.id,
+        packageCode,
         variantId: matchedVariant?.id || product.variantId || null,
         sku: productSku || undefined,
         selectedSize: selectedSize || 'Standard',
         selectedColor: selectedColor?.name || (typeof selectedColor === 'string' ? selectedColor : 'Standard'),
-        color: selectedColor?.name || (typeof selectedColor === 'string' ? selectedColor : 'Standard'),
+        color: matchedVariant?.color || selectedColor?.name || 'Standard',
         quantity: quantity || 1,
         price: displayPrice
       });
@@ -112,7 +141,8 @@ export default function ProductDetailPage({
   };
 
   const handleDirectWhatsAppOrder = () => {
-    const url = BRAND_CONFIG.getWhatsAppOrderUrl({ ...product, price: displayPrice }, selectedSize, selectedColor?.name || 'Original');
+    if (!validateSelection()) return;
+    const url = BRAND_CONFIG.getWhatsAppOrderUrl({ ...product, price: displayPrice, packageCode }, selectedSize, selectedColor?.name || 'Original');
     window.open(url, '_blank', 'noopener,noreferrer');
   };
 
@@ -288,12 +318,16 @@ export default function ProductDetailPage({
               <p className="text-[11px] text-[#8c867f] tracking-wide">
                 Taxes included. Complimentary shipping on orders of Rs. {freeShippingThreshold.toLocaleString('en-PK')} or more.
               </p>
-              {hasMultiplePackageOptions(product) && (
+              {getPackageMode(product) === 'standard' && hasMultiplePackageOptions(product) && (
                 <p className="text-[11.5px] leading-relaxed text-[#67615c] mt-2">
                   {PACKAGE_PRICE_NOTICE} <a className="underline underline-offset-2" href={BRAND_CONFIG.getWhatsAppSupportUrl('Hello YASRAF, please confirm 2-piece and 3-piece package prices for ' + product.title)} target="_blank" rel="noopener noreferrer">Ask on WhatsApp</a>.
                 </p>
               )}
             </div>
+
+            <PackageSelector product={product} variant={matchedVariant} value={packageCode} currency={curr}
+              onChange={code => { setSelectedPackage(code); selectOption(selectedSize, selectedColor, code); }} />
+            {packageCode === '2pc' && <p className="text-[11.5px] text-[#67615c] -mt-3">2PC includes the shirt and trousers only; the dupatta is not included.</p>}
 
             {/* Cash on Delivery / Express Dispatch Trust Banner */}
             <div className="flex items-center gap-2.5 p-3 bg-[#faf8f6] border border-[#ebe6e0] text-[11.5px] text-[#67615c]">
@@ -315,7 +349,7 @@ export default function ProductDetailPage({
                       key={c.name}
                       onClick={() => {
                         setSelectedColor(c);
-                        setValidationError(null);
+                        selectOption(selectedSize, c, packageCode);
                       }}
                       className={`w-7 h-7 rounded-full border transition-all cursor-pointer relative ${
                         selectedColor?.name === c.name 
@@ -350,7 +384,7 @@ export default function ProductDetailPage({
                     type="button"
                     onClick={() => {
                       setSelectedSize(sz);
-                      setValidationError(null);
+                      selectOption(sz, selectedColor, packageCode);
                     }}
                     className={`min-w-[46px] h-10 px-3.5 flex items-center justify-center text-[12px] uppercase tracking-[0.08em] border cursor-pointer select-none transition-all ${
                       selectedSize === sz
@@ -367,6 +401,7 @@ export default function ProductDetailPage({
 
             {/* Quantity Selector & Action Buttons */}
             <div className="space-y-3 pt-2">
+              <div className={`text-[11px] tracking-wider uppercase ${inStock ? 'text-[#1d4838]' : 'text-[#a4574b]'}`} role="status">{inStock ? 'In stock' : 'Selected size unavailable'}</div>
               <div className="flex items-stretch gap-3">
                 {/* Quantity Counter */}
                 <div className="flex items-center border border-neutral-200 bg-white px-1 shadow-2xs h-12">
@@ -383,7 +418,7 @@ export default function ProductDetailPage({
                   </span>
                   <button
                     type="button"
-                    onClick={() => setQuantity((q) => q + 1)}
+                    onClick={() => setQuantity((q) => Math.min(q + 1, Math.max(1, Number(matchedVariant?.stock) || 1)))}
                     className="w-9 h-full flex items-center justify-center text-base text-[#67615c] hover:text-black hover:bg-neutral-100 active:scale-95 transition-all cursor-pointer rounded-none select-none"
                     aria-label="Increase quantity"
                   >
@@ -394,11 +429,12 @@ export default function ProductDetailPage({
                 {/* Primary Add to Cart Button */}
                 <button
                   type="button"
+                  disabled={!inStock}
                   onClick={() => {
                     handleAdd();
                     if (onOpenCart) onOpenCart();
                   }}
-                  className="flex-1 h-12 px-4 sm:px-6 border border-black bg-white text-black font-medium tracking-[0.16em] text-xs uppercase flex items-center justify-center gap-2 hover:bg-black hover:text-white transition-colors duration-200 cursor-pointer shadow-xs"
+                  className="flex-1 h-12 px-4 sm:px-6 border border-black bg-white text-black font-medium tracking-[0.16em] text-xs uppercase flex items-center justify-center gap-2 hover:bg-black hover:text-white transition-colors duration-200 cursor-pointer shadow-xs disabled:pointer-events-none disabled:opacity-50"
                   style={{ fontFamily: 'var(--font-family-primary)' }}
                 >
                   <ShoppingBag size={15} strokeWidth={2} className="shrink-0 transition-colors duration-200" />
@@ -410,7 +446,8 @@ export default function ProductDetailPage({
               <button
                 type="button"
                 onClick={handleBuyNow}
-                className="buy-now-btn"
+                disabled={!inStock}
+                className="buy-now-btn disabled:opacity-50 disabled:pointer-events-none"
                 aria-label="Buy now and proceed to express checkout"
               >
                 <span className="buy-now-content">
@@ -484,7 +521,8 @@ export default function ProductDetailPage({
                 </button>
                 {openAccordion === 'inclusions' && (
                   <div className="pb-4 text-[12.5px] text-[#67615c] font-light leading-relaxed">
-                    <p>{facts.includes || 'Check the specific product description and contact our team to confirm package inclusions before ordering.'}</p>
+                    {packageCode !== 'standard' && <p className="font-medium mb-1">{packageContents(packageCode)}{packageCode === '2pc' ? ' (dupatta not included).' : '.'}</p>}
+                    {packageCode !== '2pc' && <p>{facts.includes || 'Check the product description for more details.'}</p>}
                   </div>
                 )}
               </div>

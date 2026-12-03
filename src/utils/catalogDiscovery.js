@@ -1,6 +1,7 @@
 import { collectionHasIndexableInventory, getCategoryLabel, getShoppingNav, matchesCategory } from '../data/categories.js';
 import { getPublicProductFacts, plainText } from './publicProductFacts.js';
 import { getDefaultDisplayPrice } from './variantPricing.js';
+import { getPackageMode } from './packagePricing.js';
 
 const journal = (slug, label) => ({ href: '/blog/' + slug, label });
 const collection = (id, label = getCategoryLabel(id)) => ({ href: '/collections/' + id, label, category: id });
@@ -54,7 +55,7 @@ const BUYER_GUIDES = {
     heading: 'Shop Pakistani ready-to-wear suits on a budget',
     questions: [
       ['Which YASRAF dresses cost under Rs. 3,000?', 'This collection updates from the current catalogue and includes ready-to-wear designs whose listed product price is below Rs. 3,000. Check the product page for the exact price, stocked sizes and package details.'],
-      ['Does the listed price include a dupatta?', 'Package contents depend on the design. Check whether the selected price covers two pieces or three pieces; contact the YASRAF team for an alternative package before checkout.']
+      ['Does the listed price include a dupatta?', 'The 3PC option includes the dupatta. Select 2PC on the product page to buy the shirt and trousers without a dupatta at the lower displayed price.']
     ], links: [collection('ready-to-wear'), collection('slub-silk'), TWO_THREE]
   },
   'slub-silk': {
@@ -102,7 +103,7 @@ const PRODUCT_SPECIFIC_GUIDES = {
 };
 
 export function hasMultiplePackageOptions(product = {}) {
-  return /2\s*(?:pc|[- ]?piece)\s*\/\s*3\s*(?:pc|[- ]?piece)/i.test(plainText(product.title));
+  return getPackageMode(product) === 'both' || /2\s*(?:pc|[- ]?piece)\s*\/\s*3\s*(?:pc|[- ]?piece)/i.test(plainText(product.title));
 }
 
 export const PACKAGE_PRICE_NOTICE = 'Two-piece and three-piece packages have different prices. Please confirm your chosen package and its price with YASRAF before ordering.';

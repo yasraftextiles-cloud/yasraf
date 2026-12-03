@@ -260,8 +260,12 @@ export async function handleCheckout(payload, remoteIp, authHeader = null) {
         safeError = 'The selected province is outside our currently supported delivery zones.';
       } else if (/idempotency/i.test(msg)) {
         safeError = 'A duplicate or conflicting request was detected. Please refresh and try again.';
+      } else if (/catalog prices changed/i.test(msg)) {
+        safeError = 'Product prices have changed. Please refresh your bag and check the latest total before ordering.';
       } else if (/unpublished|catalog/i.test(msg)) {
         safeError = 'One or more items in your cart are no longer available in the catalog.';
+      } else if (/package/i.test(msg)) {
+        safeError = 'A selected suit package is no longer available. Please refresh your bag and choose a package.';
       }
 
       return {
@@ -279,12 +283,19 @@ export async function handleCheckout(payload, remoteIp, authHeader = null) {
 
     // Trigger Admin Email Notification asynchronously (does not block checkout response)
     try {
-      import('./emailService.js').then(({ sendOrderNotificationEmail }) => {
+      import('./emailService.js').then(async ({ sendOrderNotificationEmail }) => {
+        let orderLines = data.items;
+        if (!Array.isArray(orderLines)) {
+          // Compatibility with an idempotent order created before packages were introduced.
+          const { data: savedLines } = await supabase.from('order_items')
+            .select('title,sku,size,color,package_code,quantity,price,unit_price,line_total').eq('order_id',data.order_id);
+          orderLines = savedLines || [];
+        }
         sendOrderNotificationEmail({
           order_id: data.order_id,
           order_number: data.order_number || data.order_id,
           customer: payload.customer,
-          items: payload.items,
+          items: orderLines,
           subtotal: data.subtotal,
           shipping_fee: data.shipping_fee,
           total: data.total,
