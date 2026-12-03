@@ -42,9 +42,10 @@ export function normalizeProduct(p) {
 
   // Use configured sizes and variant inventory rather than inventing options or stock.
   const variants = p.product_variants || p.variants || [];
-  const sizesList = Array.isArray(p.sizes) && p.sizes.length > 0
+  const sizesList = (Array.isArray(p.sizes) && p.sizes.length > 0
     ? p.sizes
-    : [...new Set(variants.map(v => v.size).filter(Boolean))];
+    : [...new Set(variants.map(v => v.size).filter(Boolean))])
+    .filter(size => String(size).toLowerCase() !== 'unstitched');
   const totalStock = variants.length > 0
     ? variants.reduce((acc, v) => acc + (parseInt(v.stock, 10) || 0), 0)
     : (p.stock_count ?? p.stockCount ?? (p.is_published === undefined ? 14 : 0));

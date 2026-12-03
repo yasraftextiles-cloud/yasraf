@@ -1,9 +1,11 @@
-import { matchesCategory } from '../data/categories';
+import { isShoppingCollection, matchesCategory } from '../data/categories';
 import React, { useState, useMemo, useEffect } from 'react';
 import ProductCard from '../components/ProductCard';
 import ProductFilters, { PRICE_RANGES } from '../components/ProductFilters';
 import { SlidersHorizontal, ArrowLeft, X, RotateCcw } from 'lucide-react';
 import { getCollectionSeoData } from '../utils/seo';
+import { getCollectionBuyerGuide } from '../utils/catalogDiscovery.js';
+import { getPublicFabric } from '../utils/publicProductFacts.js';
 
 export default function CollectionsPage({
   products = [],
@@ -20,7 +22,7 @@ export default function CollectionsPage({
   
   // Multi-Filter State
   const [selectedCategories, setSelectedCategories] = useState(() => {
-    return activeCategory && activeCategory !== 'all' && activeCategory !== 'sale' ? [activeCategory] : [];
+    return activeCategory && activeCategory !== 'all' && activeCategory !== 'sale' && !isShoppingCollection(activeCategory) ? [activeCategory] : [];
   });
   const [selectedAvailability, setSelectedAvailability] = useState('all'); // 'all' | 'in_stock' | 'out_of_stock'
   const [selectedPriceRange, setSelectedPriceRange] = useState('all');
@@ -32,7 +34,7 @@ export default function CollectionsPage({
 
   // Sync with prop when external navigation happens (e.g. user clicked category in header)
   useEffect(() => {
-    if (activeCategory && activeCategory !== 'all' && activeCategory !== 'sale') {
+    if (activeCategory && activeCategory !== 'all' && activeCategory !== 'sale' && !isShoppingCollection(activeCategory)) {
       setSelectedCategories([activeCategory]);
     } else {
       setSelectedCategories([]);
@@ -74,13 +76,14 @@ export default function CollectionsPage({
     setSelectedColors([]);
     setSelectedFabrics([]);
     setSortBy('featured');
-    if (onSelectCategory && activeCategory !== 'all' && activeCategory !== 'sale') {
+    if (onSelectCategory && activeCategory !== 'all' && activeCategory !== 'sale' && !isShoppingCollection(activeCategory)) {
       onSelectCategory('all');
     }
   };
 
   const catalogProducts = useMemo(() => (
-    activeCategory === 'sale' ? products.filter((product) => matchesCategory(product, 'sale')) : products
+    activeCategory === 'sale' || isShoppingCollection(activeCategory)
+      ? products.filter((product) => matchesCategory(product, activeCategory)) : products
   ), [activeCategory, products]);
 
   // Multi-Criteria Filtering & Sorting
@@ -153,7 +156,8 @@ export default function CollectionsPage({
       list = list.filter((p) => {
         const pFabrics = [];
         if (p.fabricCategory) pFabrics.push(p.fabricCategory.trim().toLowerCase());
-        if (p.fabric) pFabrics.push(p.fabric.trim().toLowerCase());
+        const fabric = getPublicFabric(p.fabric);
+        if (fabric) pFabrics.push(fabric.toLowerCase());
 
         return selectedFabrics.some((sf) => {
           const sfLower = sf.trim().toLowerCase();
@@ -200,10 +204,11 @@ export default function CollectionsPage({
   ]);
 
   // Page Heading & SEO Data
-  const effectiveCategoryKey = activeCategory === 'sale' || selectedCategories.length !== 1
+  const effectiveCategoryKey = activeCategory === 'sale' || isShoppingCollection(activeCategory) || selectedCategories.length !== 1
     ? activeCategory || 'all'
     : selectedCategories[0];
   const colData = getCollectionSeoData(effectiveCategoryKey);
+  const buyerGuide = getCollectionBuyerGuide(effectiveCategoryKey, products);
 
   // Check if any filter is actively applied
   const hasActiveFilters = 
@@ -436,6 +441,24 @@ export default function CollectionsPage({
           </div>
         )}
       </div>
+
+      {buyerGuide && (
+        <section className="max-w-5xl mx-auto px-5 sm:px-8 mt-14 sm:mt-20 pt-8 border-t border-[#e5dfd7]">
+          <h2 className="text-2xl sm:text-3xl font-light text-[#2c2824] mb-3" style={{ fontFamily: 'var(--font-family-editorial)' }}>{buyerGuide.heading}</h2>
+          {buyerGuide.priceLine && <p className="text-sm text-[#67615c] leading-relaxed mb-5">{buyerGuide.priceLine}</p>}
+          <div className="grid sm:grid-cols-2 gap-6">
+            {buyerGuide.questions.map(([question, answer]) => (
+              <div key={question}>
+                <h3 className="text-base text-[#2c2824] font-medium mb-2">{question}</h3>
+                <p className="text-sm leading-relaxed text-[#67615c]">{answer}</p>
+              </div>
+            ))}
+          </div>
+          <div className="mt-6 flex flex-wrap gap-x-6 gap-y-3 text-[12px] text-[#6f542c]">
+            {buyerGuide.links.map(item => <a key={item.href} href={item.href} className="underline underline-offset-4 hover:text-[#1a1814]">{item.label} &rarr;</a>)}
+          </div>
+        </section>
+      )}
 
       {/* 5. Professional Product Filters Drawer */}
       <ProductFilters

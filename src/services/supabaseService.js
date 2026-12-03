@@ -411,7 +411,7 @@ export async function getCollections() {
       ];
     }
 
-    return data;
+    return data.filter(collection => String(collection.slug || collection.id).toLowerCase() !== 'unstitched');
   } catch (err) {
     console.warn('Failed to load collections from DB:', err);
     return [];

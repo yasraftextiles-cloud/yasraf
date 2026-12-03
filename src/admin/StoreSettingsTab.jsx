@@ -277,7 +277,7 @@ export default function StoreSettingsTab() {
               className="min-w-0 w-full p-3 text-[13px] border border-[#ebe6e0] bg-[#faf8f6] focus:bg-white focus:outline-none focus:border-[#c5a880] focus:ring-1 focus:ring-[#c5a880]/30 transition-all"
             />
             <div className="p-2.5 bg-[#faf8f6] border border-[#ebe6e0] mt-2 text-[11.5px] text-[#67615c]">
-              <strong>Review Note:</strong> Currently defaulted to a 7-day exchange window for unwashed/unstitched items. Please review and confirm if this aligns with your store's return logistics.
+              <strong>Review Note:</strong> Currently defaulted to a 7-day exchange window for unworn and unwashed items. Please review and confirm if this aligns with your store's exchange policy.
             </div>
           </div>
         </div>

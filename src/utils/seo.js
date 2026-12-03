@@ -4,6 +4,7 @@ import { getCategoryLabel } from '../data/categories.js';
 import { BRAND_SUMMARY, getSiteFaqs } from '../data/seoContent.js';
 import { getPublicProductFacts, plainText } from './publicProductFacts.js';
 import { getDefaultDisplayPrice } from './variantPricing.js';
+import { getProductSearchTitle } from './catalogDiscovery.js';
 
 export const PRODUCTION_DOMAIN = BRAND_CONFIG.productionDomain;
 
@@ -30,6 +31,9 @@ export function normalizeCollectionSlug(category = 'all') {
   const slug = String(category || 'all').trim().toLowerCase().replace(/\s+/g, '-');
   if (slug === 'winter') return 'winter-collection';
   if (slug === 'formal') return 'party-wear';
+  // Former unstitched landing page: YASRAF sells stitched clothing only.
+  if (slug === 'unstitched') return 'ready-to-wear';
+  if (slug === 'ready-to-wear-under-3000') return 'under-3000';
   return slug || 'all';
 }
 
@@ -42,45 +46,38 @@ export const COLLECTION_SEO_DATA = {
     canonicalPath: '/collections'
   },
   'ready-to-wear': {
-    title: "Women's Ready to Wear Dresses in Pakistan | YASRAF Textiles",
-    description: "Shop women's ready-to-wear dresses in Pakistan. Discover printed two-piece and three-piece suits, coordinated outfits and current prices at YASRAF.",
-    h1: 'Ready to Wear Collection',
-    intro: 'Explore coordinated Pakistani ready-to-wear outfits, including printed two-piece and three-piece designs. Check the individual size guide, fabric details and available options before ordering.',
+    title: 'Ready to Wear Dresses in Pakistan | Stitched Suits | YASRAF',
+    description: 'Shop stitched ready-to-wear dresses in Pakistan at YASRAF. Compare printed two-piece and three-piece suits, fabrics, listed prices and available sizes.',
+    h1: 'Ready to Wear Dresses in Pakistan',
+    intro: 'Shop Pakistani stitched two-piece and three-piece designs for everyday dressing and gatherings. Compare current prints, fabric descriptions, package details and measurements before ordering.',
     canonicalPath: '/collections/ready-to-wear'
   },
-  unstitched: {
-    title: "Unstitched Suits for Women in Pakistan | YASRAF Textiles",
-    description: "Browse the current availability of YASRAF unstitched women's suits and check the individual fabric and package details.",
-    h1: 'Unstitched Collection',
-    intro: 'Browse unstitched styles when available. Check each product description to confirm the fabric, pieces included and tailoring requirements.',
-    canonicalPath: '/collections/unstitched'
-  },
   'luxury-pret': {
-    title: "Luxury Prêt Dresses in Pakistan | YASRAF Textiles",
-    description: "Explore YASRAF luxury prêt, coordinated Pakistani women's dresses and detailed designs for formal and special occasions.",
-    h1: 'Luxury Prêt Collection',
-    intro: 'Discover refined Pakistani clothing for dinners, gatherings and special occasions. Explore the photographs and garment details of each article to choose a design that suits your style.',
+    title: 'Luxury Pret Pakistan | Embroidered & Stitched Suits | YASRAF',
+    description: 'Explore affordable luxury prêt dresses in Pakistan at YASRAF. Shop stitched embroidered and printed suits for weddings, dinners and festive gatherings.',
+    h1: 'Luxury Prêt Dresses in Pakistan',
+    intro: 'Discover Pakistani luxury prêt with refined embroidery, distinctive prints and coordinated silhouettes. Compare silk, slub and other listed fabrics, current prices and fit for dinners, wedding celebrations and special occasions.',
     canonicalPath: '/collections/luxury-pret'
   },
   'party-wear': {
-    title: "Party Wear & Formal Dresses for Women Pakistan | YASRAF",
-    description: "Discover YASRAF party wear and formal Pakistani dresses for women. Compare designs, colours, sizes and current prices.",
-    h1: 'Party Wear & Formals',
+    title: "Party Wear Dresses in Pakistan | Women's Formal Suits | YASRAF",
+    description: "Shop Pakistani party wear and formal stitched suits for women. Discover embroidered and printed YASRAF designs, colours, sizes and current prices.",
+    h1: 'Party Wear & Formal Dresses in Pakistan',
     intro: 'Find dresses for celebrations, dinners and family gatherings. Choose from the current prints, colours and details, and review the fabric and fit information for each article.',
     canonicalPath: '/collections/party-wear'
   },
   'winter-collection': {
-    title: "Women's Winter Dresses & Suits Pakistan | YASRAF Textiles",
-    description: "Shop YASRAF women's winter dresses and suits in Pakistan. Explore current seasonal outfits, fabric details and styling options.",
-    h1: 'Winter Collection',
-    intro: 'Explore current seasonal styles for cooler weather, and choose the fabric and layers that suit your local climate. Check each product page for the actual fabric and sizes.',
+    title: "Winter Dresses for Women in Pakistan | YASRAF Textiles",
+    description: 'Shop stitched winter suits for women in Pakistan, including listed Kotrai, slub and Khaddar Silk designs. Compare outfits, prices, sizes and fabrics.',
+    h1: 'Winter Dresses for Women in Pakistan',
+    intro: 'Browse our seasonal stitched suits and compare actual fabrics, prints, embroidery and layers for the cooler months. Choose your preferred size and check the garment details for each design.',
     canonicalPath: '/collections/winter-collection'
   },
   festive: {
-    title: "Festive Dresses for Women in Pakistan | YASRAF Textiles",
-    description: "Explore Pakistani festive wear and coordinated women's suits at YASRAF. Discover current designs for celebrations and special occasions.",
-    h1: 'Festive Collection',
-    intro: 'Discover coordinated outfits for family celebrations and festive occasions, with the colours, prints and garment details shown on each product page.',
+    title: "Festive Wear in Pakistan | Women's Stitched Suits | YASRAF",
+    description: 'Discover Pakistani festive wear for women. Shop YASRAF embroidered and printed stitched suits for Eid, family gatherings and celebrations.',
+    h1: 'Festive Wear for Women in Pakistan',
+    intro: 'Explore stitched festive suits for Eid, family visits, dinners and celebrations. Compare coordinated prints, embroidered details, dupattas, current prices and sizes to find the right outfit.',
     canonicalPath: '/collections/festive'
   },
   'the-edit': {
@@ -117,6 +114,34 @@ export const COLLECTION_SEO_DATA = {
     h1: 'Sale',
     intro: 'Shop selected YASRAF styles at their current listed sale prices. Offers and size availability may change; check the product page before ordering.',
     canonicalPath: '/collections/sale'
+  },
+  'under-3000': {
+    title: 'Ready to Wear Dresses Under Rs. 3000 in Pakistan | YASRAF',
+    description: 'Shop YASRAF stitched ready-to-wear designs with current listed prices under Rs. 3,000. Compare printed suits, sizes and package details in Pakistan.',
+    h1: 'Ready to Wear Dresses Under Rs. 3,000',
+    intro: 'Find current stitched ready-to-wear designs with listed prices below Rs. 3,000. Check the garment’s specific two-piece or three-piece package details before placing an order.',
+    canonicalPath: '/collections/under-3000'
+  },
+  'slub-silk': {
+    title: 'Slub Silk Suits for Women in Pakistan | YASRAF Textiles',
+    description: 'Shop stitched Slub Silk suits at YASRAF. Explore floral prints, coordinated trousers, dupatta options and current listed prices in Pakistan.',
+    h1: 'Slub Silk Suits in Pakistan',
+    intro: 'Explore stitched suits explicitly listed as Slub Silk, with distinctive colours, floral and geometric prints, and coordinated garment details.',
+    canonicalPath: '/collections/slub-silk'
+  },
+  kotrai: {
+    title: 'Kotrai Suits for Women in Pakistan | Stitched Dresses | YASRAF',
+    description: 'Explore YASRAF Kotrai stitched suits in Pakistan, including printed and embroidered three-piece designs for everyday and seasonal gatherings.',
+    h1: 'Kotrai Suits for Women in Pakistan',
+    intro: 'Discover our stitched outfits listed in Kotrai fabric, from coordinated floral prints to more detailed embroidered designs. Review each set’s trousers, dupatta and garment details.',
+    canonicalPath: '/collections/kotrai'
+  },
+  'khaddar-silk': {
+    title: 'Khaddar Silk Suits in Pakistan | YASRAF Textiles',
+    description: 'Explore YASRAF outfits listed as Khaddar Silk. Compare actual stitched designs, available sizes, package details and current prices.',
+    h1: 'Khaddar Silk Suits in Pakistan',
+    intro: 'Shop our current stitched designs explicitly listed as Khaddar Silk. Check the garment-specific fabric label, print and detailing before choosing your outfit.',
+    canonicalPath: '/collections/khaddar-silk'
   }
 };
 
@@ -255,7 +280,7 @@ export function getSeoMetadata({
   if (page === 'catalog-loading' || (page === 'product' && !product) ||
       (page === 'blog-post' && !blogPost)) return null;
 
-  let title = "YASRAF Textiles | Premium Women's Clothing in Pakistan";
+  let title = "YASRAF Textiles | Stitched Women's Clothing in Pakistan";
   let description = BRAND_SUMMARY + ' Discover the current collections online.';
   let canonicalPath = '/';
   let robots = 'index, follow';
@@ -269,8 +294,8 @@ export function getSeoMetadata({
     const name = plainText(product.title);
     const facts = getPublicProductFacts(product);
     const slug = getProductSlug(product);
-    title = name + ' | ' + (plainText(product.categoryLabel) || "Women's Dresses") + ' | YASRAF Textiles';
-    description = excerpt('Shop ' + name + ' by YASRAF. ' + (facts.description || 'View current price, sizes and product details in Pakistan.'));
+    title = getProductSearchTitle(product);
+    description = excerpt(facts.description || ('Shop ' + name + ' by YASRAF. View current price, sizes and product details in Pakistan.'));
     canonicalPath = '/products/' + slug;
     ogType = 'product';
     ogImage = getProductImages(product)[0] || ogImage;

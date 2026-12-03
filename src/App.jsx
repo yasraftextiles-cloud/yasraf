@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
 import './App.css';
 import { PRODUCTS as DEFAULT_PRODUCTS } from './data/products';
-import { getStorefrontNav, getMarkdownPercent, matchesCategory } from './data/categories';
+import { getStorefrontNav, getShoppingNav, getMarkdownPercent, matchesCategory, collectionHasIndexableInventory } from './data/categories';
 import { getProducts, isSupabaseConfigured } from './services/supabaseService';
 
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -654,7 +654,7 @@ function AppContent() {
       blogPost: selectedBlogPost,
       shippingConfig,
       collectionIndexable: currentPage !== 'collections' ||
-        products.some(product => matchesCategory(product, activeCategory))
+        collectionHasIndexableInventory(products, activeCategory)
     });
   }, [routeReady, currentPage, selectedProduct, activeCategory, currency, selectedBlogPost, selectedBlogSlug, catalogPending, products, shippingConfig]);
 
@@ -981,7 +981,7 @@ function AppContent() {
 
       {/* Luxury Footer with Customer Account Integration */}
       <Footer
-        navItems={navItems}
+        navItems={[...navItems, ...getShoppingNav(products)]}
         onOpenTrackOrder={() => setIsTrackOrderOpen(true)}
         onOpenSizeGuide={() => setIsSizeGuideOpen(true)}
         onSelectCategory={(cat) => navigateTo('collections', cat)}

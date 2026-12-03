@@ -2,7 +2,7 @@ import {
   getSeoMetadata, COLLECTION_SEO_DATA, isValidSeoSlug,
   normalizeCollectionSlug
 } from '../../src/utils/seo.js';
-import { matchesCategory } from '../../src/data/categories.js';
+import { collectionHasIndexableInventory, matchesCategory } from '../../src/data/categories.js';
 import { createPublicData, loadPublicCatalogue, resolvePublicConfig } from './publicData.js';
 import { buildSitemapXml } from './sitemap.js';
 import { renderPageHtml } from './render.js';
@@ -97,7 +97,7 @@ export function makeSeoPageHandler({ template, builtConfig, api: injectedApi } =
           if (route.category !== 'all' && !Object.hasOwn(COLLECTION_SEO_DATA, route.category) && !matching) {
             state = { page: '404' };
           } else {
-            state = { page: 'collections', products, category: route.category, collectionIndexable: matching };
+            state = { page: 'collections', products, category: route.category, collectionIndexable: collectionHasIndexableInventory(products, route.category) };
           }
         }
       }

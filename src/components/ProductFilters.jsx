@@ -1,4 +1,5 @@
 import { PRODUCT_CATEGORIES, matchesCategory } from '../data/categories';
+import { getPublicFabric } from '../utils/publicProductFacts.js';
 import React, { useMemo, useEffect } from 'react';
 import { 
   X, 
@@ -134,7 +135,7 @@ export default function ProductFilters({
 
     // 2. Sizes
     const sizeMap = new Map(); // size -> count
-    const preferredSizeOrder = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', 'Unstitched', 'Free Size'];
+    const preferredSizeOrder = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', 'Free Size'];
 
     // 3. Colors
     const colorMap = new Map(); // name -> { name, hex, count }
@@ -210,8 +211,9 @@ export default function ProductFilters({
       if (p.fabricCategory && typeof p.fabricCategory === 'string') {
         pFabrics.add(p.fabricCategory.trim());
       }
-      if (p.fabric && typeof p.fabric === 'string') {
-        const short = p.fabric.split(/[,.]/)[0].trim();
+      const publicFabric = getPublicFabric(p.fabric);
+      if (publicFabric) {
+        const short = publicFabric.split(/[,.]/)[0].trim();
         if (short && short.length <= 25 && !short.toLowerCase().includes('with') && !short.toLowerCase().includes('digital')) {
           pFabrics.add(short);
         }

@@ -19,7 +19,6 @@ export const NAV_CATEGORIES = [
   { id: 'all', label: 'All Products', shortLabel: 'All' },
   { id: 'new-in', label: 'New In', shortLabel: 'New In', badge: 'NEW' },
   { id: 'ready-to-wear', label: 'Ready to Wear', shortLabel: 'Ready to Wear' },
-  { id: 'unstitched', label: 'Unstitched', shortLabel: 'Unstitched' },
   { id: 'summer', label: 'Summer', shortLabel: 'Summer' },
   { id: 'festive', label: 'Festive', shortLabel: 'Festive' },
   { id: 'luxury-pret', label: 'Luxury Prêt', shortLabel: 'Luxury Prêt', badge: 'LUXE' },
@@ -50,8 +49,7 @@ export const SIZES = [
   'S',
   'M',
   'L',
-  'XL',
-  'Unstitched'
+  'XL'
 ];
 
 // The 12 Original Curated Demo Products
@@ -90,7 +88,7 @@ export const PRODUCTS = [
       { name: 'Onyx & Rust', hex: '#1e1c1b' },
       { name: 'Deep Ochre', hex: '#633d26' }
     ],
-    sizes: ['Unstitched', 'XS', 'S', 'M', 'L', 'XL'],
+    sizes: ['XS', 'S', 'M', 'L', 'XL'],
     fabric: 'Digital printed 80/80 Egyptian Lawn with Handcrafted Schiffli Cotton Lace Insets, Organza Embroidered Floral Cuffs, Pure Printed Silk/Voile Dupatta, and Dyed Trousers with Scalloped Lace Hem.',
     includes: 'Digital Printed & Embroidered Lawn Shirt (3.15m), Printed Pure Silk Dupatta (2.5m), Dyed/Printed Trousers (2.5m), Handcrafted Neckline Lace & Tassel Insets.',
     careInstructions: 'Gentle cold hand wash or delicate dry clean. Avoid direct sunlight drying.',
@@ -129,7 +127,7 @@ export const PRODUCTS = [
     colors: [
       { name: 'Emerald Jewel', hex: '#16503c' }
     ],
-    sizes: ['Unstitched', 'XS', 'S', 'M', 'L'],
+    sizes: ['XS', 'S', 'M', 'L'],
     fabric: 'Lustrous Emerald Lawn with intricate Ton-Sur-Ton Resham Threadwork, Organza Cutwork Sleeve Insets, Matching Embroidered Cigarette Pants, and Diaphanous Printed Dupatta.',
     includes: 'Embroidered Lawn Shirt (3.1m), Pure Voile Dupatta (2.5m), Dyed Trousers (2.5m), Organza Lace Trims.',
     careInstructions: 'Dry clean recommended to preserve hand-embellished threadwork.',
@@ -171,7 +169,7 @@ export const PRODUCTS = [
       { name: 'Plum Rose', hex: '#582138' },
       { name: 'Burgundy Wine', hex: '#421424' }
     ],
-    sizes: ['Unstitched', 'S', 'M', 'L', 'XL'],
+    sizes: ['S', 'M', 'L', 'XL'],
     fabric: '80/80 Combed Egyptian Lawn with pristine white Schiffli Lace placket, Embroidered Organza wristlets, and Pure Chiffon Silk Dupatta.',
     includes: 'Embroidered Shirt (3.15m), Printed Voile/Silk Dupatta (2.5m), Dyed Trousers (2.5m).',
     careInstructions: 'Gentle hand wash cold. Low iron.',
@@ -210,7 +208,7 @@ export const PRODUCTS = [
       { name: 'Royal Violet', hex: '#634b82' },
       { name: 'Lavender Mist', hex: '#9d88b8' }
     ],
-    sizes: ['Unstitched', 'XS', 'S', 'M', 'L'],
+    sizes: ['XS', 'S', 'M', 'L'],
     fabric: 'Heavy Embroidered Lawn with intricate Schiffli Cutwork panels, scalloped neckline, embroidered daman border, and pure printed silk dupatta.',
     includes: 'Schiffli Embroidered Shirt (3.2m), Finished Silk Dupatta (2.5m), Tailored Trouser Fabric (2.5m).',
     careInstructions: 'Dry clean only.',
@@ -324,7 +322,7 @@ export const PRODUCTS = [
     colors: [
       { name: 'Sage Green', hex: '#688c75' }
     ],
-    sizes: ['Unstitched', 'S', 'M', 'L'],
+    sizes: ['S', 'M', 'L'],
     fabric: 'Dense Schiffli Chikan Embroidered Lawn with Organza Cutwork Bodice, Dyed Trousers, and Printed Organza Dupatta.',
     includes: 'Embroidered Lawn Shirt (3m), Organza Dupatta (2.5m), Dyed Trouser (2.5m).',
     careInstructions: 'Dry clean or cold delicate wash.',
@@ -363,7 +361,7 @@ export const PRODUCTS = [
     colors: [
       { name: 'Peacock Teal', hex: '#1b4d5a' }
     ],
-    sizes: ['Unstitched', 'S', 'M', 'L'],
+    sizes: ['S', 'M', 'L'],
     fabric: 'Premium Peacock Blue Lawn with Gilded Resham & Metallic Thread Embroidery, Pure Organza Printed Dupatta with Zari Borders.',
     includes: 'Embroidered Shirt (3m), Organza Dupatta (2.5m), Dyed Trousers (2.5m).',
     careInstructions: 'Dry clean only.',
@@ -432,7 +430,7 @@ export const PRODUCTS = [
     colors: [
       { name: 'Dusty Mauve', hex: '#87677b' }
     ],
-    sizes: ['Unstitched', 'S', 'M', 'L'],
+    sizes: ['S', 'M', 'L'],
     fabric: 'Swiss Voile Cotton Lawn with delicate White Paisley Threadwork embroidery on placket, daman, and four-sided dupatta borders.',
     includes: 'Embroidered Lawn Shirt (3m), Voile Dupatta (2.5m), Trousers (2.5m).',
     careInstructions: 'Hand wash cold. Medium iron.',
@@ -467,7 +465,7 @@ export const PRODUCTS = [
     colors: [
       { name: 'Glacier Blue', hex: '#8faec2' }
     ],
-    sizes: ['Unstitched', 'S', 'M', 'L', 'XL'],
+    sizes: ['S', 'M', 'L', 'XL'],
     fabric: 'Fine Pastel Blue Lawn with Digital Floral Infusions, Handcrafted White Fringed Lace Cuffs & Hem, and Chiffon Dupatta.',
     includes: 'Printed Lawn Shirt (3m), Chiffon Dupatta (2.5m), Trouser Fabric (2.5m), Fringed Lace Edging.',
     careInstructions: 'Delicate hand wash.',

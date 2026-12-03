@@ -15,6 +15,7 @@ import { BRAND_CONFIG } from '../data/brandConfig';
 import { WhatsAppIcon } from './SocialIcons';
 import { useShippingConfig } from '../context/ShippingConfigContext.jsx';
 import { findCatalogVariant, getVariantDisplayPrice } from '../utils/variantPricing.js';
+import { hasMultiplePackageOptions, PACKAGE_PRICE_NOTICE } from '../utils/catalogDiscovery.js';
 
 export default function QuickViewModal({
   product,
@@ -300,6 +301,8 @@ export default function QuickViewModal({
 
 
 
+            {hasMultiplePackageOptions(product) && <p className="text-[12px] leading-relaxed text-[#67615c] mb-4">{PACKAGE_PRICE_NOTICE}</p>}
+
             {/* Size Selector + Size Guide */}
             <div style={{ marginBottom: '1.4rem' }}>
               <div style={{
@@ -337,7 +340,7 @@ export default function QuickViewModal({
               </div>
 
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-                {(product.sizes || ['XS', 'S', 'M', 'L', 'XL', 'Unstitched']).map((sz) => {
+                {(product.sizes || ['S', 'M', 'L']).filter(sz => String(sz).toLowerCase() !== 'unstitched').map((sz) => {
                   const isSelected = selectedSize === sz;
                   return (
                     <button

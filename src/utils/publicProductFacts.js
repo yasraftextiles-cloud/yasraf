@@ -6,19 +6,24 @@ const LEGACY_FABRIC = 'luxury egyptian lawn & pure silk';
 export function plainText(value = '') {
   return String(value ?? '')
     .replace(/<[^>]*>/g, ' ')
-    .replace(/\*\*|__/g, '')
+    .replace(/\*{1,2}|__/g, '')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
+export function getPublicFabric(value) {
+  const fabric = plainText(value);
+  return fabric.toLowerCase() === LEGACY_FABRIC ? '' : fabric;
+}
+
 export function getPublicProductFacts(product = {}) {
-  const fabric = plainText(product.fabric);
+  const fabric = getPublicFabric(product.fabric);
   const includes = plainText(product.includes);
   const rawCare = plainText(product.careInstructions || product.care_instructions);
   const care = rawCare.toLowerCase() === 'dry clean recommended to preserve hand-embellished threadwork.'
     ? 'Dry clean recommended.' : rawCare;
   const sizes = [...new Set((Array.isArray(product.sizes) ? product.sizes : [])
-    .map(plainText).filter(Boolean))];
+    .map(plainText).filter(size => size && size.toLowerCase() !== 'unstitched'))];
   const colors = [...new Set((Array.isArray(product.colors) ? product.colors : [])
     .map(color => plainText(typeof color === 'string' ? color : color?.name))
     .filter(color => color && !['original', 'default'].includes(color.toLowerCase())))];
@@ -27,7 +32,7 @@ export function getPublicProductFacts(product = {}) {
 
   return {
     description: plainText(product.description),
-    fabric: fabric.toLowerCase() === LEGACY_FABRIC ? '' : fabric,
+    fabric,
     // Do not say a printed 2-piece outfit includes an embroidered shirt and dupatta
     // just because the old admin placeholder is present; use the specific description.
     includes: !includes || includes.toLowerCase() === LEGACY_INCLUSIONS ||

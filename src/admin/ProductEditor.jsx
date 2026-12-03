@@ -35,19 +35,19 @@ export default function ProductEditor({
   // 1. Basic Information
   const [title, setTitle] = useState(product?.title || '');
   const [slug, setSlug] = useState(product?.slug || '');
-  const [subheading, setSubheading] = useState(product?.subheading || 'HAUTE COUTURE');
-  const [category, setCategory] = useState(product?.category || 'luxury-pret');
+  const [subheading, setSubheading] = useState(product?.subheading || 'STITCHED READY TO WEAR');
+  const [category, setCategory] = useState(product?.category === 'unstitched' ? 'ready-to-wear' : product?.category || 'luxury-pret');
   
   // 2. Multiple Collections (Initialized correctly from array or JSON string)
   const [collections, setCollections] = useState(() => {
     if (!product) return ['new-in'];
-    if (Array.isArray(product.collections)) return [...product.collections];
+    if (Array.isArray(product.collections)) return product.collections.filter(c => c !== 'unstitched');
     if (typeof product.collections === 'string') {
       try {
         const parsed = JSON.parse(product.collections);
-        if (Array.isArray(parsed)) return parsed;
+        if (Array.isArray(parsed)) return parsed.filter(c => c !== 'unstitched');
       } catch {
-        return [product.collections];
+        return product.collections === 'unstitched' ? [] : [product.collections];
       }
     }
     return [];
@@ -139,20 +139,15 @@ export default function ProductEditor({
   // 6. Sizes
   const [selectedSizes, setSelectedSizes] = useState(() => {
     if (product?.sizes && Array.isArray(product.sizes) && product.sizes.length > 0) {
-      return [...product.sizes];
+      const configured = product.sizes.filter(s => String(s).toLowerCase() !== 'unstitched');
+      if (configured.length) return configured;
     }
     const vars = product?.variants || product?.product_variants || [];
     if (vars.length > 0) {
-      const distinctSizes = [...new Set(vars.map((v) => v.size).filter(Boolean))];
+      const distinctSizes = [...new Set(vars.map((v) => v.size).filter(s => s && String(s).toLowerCase() !== 'unstitched'))];
       if (distinctSizes.length > 0) return distinctSizes;
     }
     return ['S', 'M', 'L'];
-  });
-  const [includeUnstitched, setIncludeUnstitched] = useState(() => {
-    const inSizes = Boolean(product?.sizes?.includes('Unstitched'));
-    const vars = product?.variants || product?.product_variants || [];
-    const inVars = vars.some((v) => v.size === 'Unstitched');
-    return inSizes || inVars;
   });
 
   // Keep a reference to the initial variants loaded from the product record
@@ -210,6 +205,7 @@ export default function ProductEditor({
           BASE_COLLECTIONS.forEach((c) => map.set(c.id, c));
           dbCols.forEach((c) => {
             const id = c.slug || c.id;
+            if (String(id).toLowerCase() === 'unstitched') return;
             map.set(id, { id, label: c.title || id });
           });
           setAvailableCollections(Array.from(map.values()));
@@ -229,19 +225,6 @@ export default function ProductEditor({
     }
   }, [title, isEditing, slug]);
 
-  // Synchronize 'Unstitched' with selectedSizes
-  useEffect(() => {
-    setSelectedSizes((prev) => {
-      const hasUnstitched = prev.includes('Unstitched');
-      if (includeUnstitched && !hasUnstitched) {
-        return [...prev, 'Unstitched'];
-      }
-      if (!includeUnstitched && hasUnstitched) {
-        return prev.filter((s) => s !== 'Unstitched');
-      }
-      return prev;
-    });
-  }, [includeUnstitched]);
 
   // Synchronize Variants Matrix ONLY when sizes or colors explicitly change
   useEffect(() => {
@@ -474,10 +457,6 @@ export default function ProductEditor({
   // 4. Sizes Toggle
   const handleToggleSize = (size) => {
     setIsDirty(true);
-    if (size === 'Unstitched') {
-      setIncludeUnstitched(!includeUnstitched);
-      return;
-    }
     if (selectedSizes.includes(size)) {
       if (selectedSizes.length <= 1) {
         setFormError('Product must have at least one size.');
@@ -1410,25 +1389,6 @@ export default function ProductEditor({
                 })}
               </div>
 
-              {/* Explicit Unstitched Checkbox */}
-              <div className="pt-2 flex items-center gap-2.5">
-                <input
-                  type="checkbox"
-                  id="include-unstitched"
-                  checked={includeUnstitched}
-                  onChange={(e) => {
-                    setIncludeUnstitched(e.target.checked);
-                    setIsDirty(true);
-                  }}
-                  className="w-4 h-4 accent-[#1a1814] cursor-pointer"
-                />
-                <label 
-                  htmlFor="include-unstitched"
-                  className="text-[12.5px] text-[#1a1814] cursor-pointer select-none"
-                >
-                  Include <strong>Unstitched</strong> option for this design
-                </label>
-              </div>
             </div>
           </div>
 

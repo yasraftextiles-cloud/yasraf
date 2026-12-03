@@ -4,6 +4,7 @@ import { BRAND_CONFIG } from '../../src/data/brandConfig.js';
 import { BRAND_SUMMARY, ABOUT_SECTIONS, getSiteFaqs } from '../../src/data/seoContent.js';
 import { getPublicProductFacts } from '../../src/utils/publicProductFacts.js';
 import { getDefaultDisplayPrice } from '../../src/utils/variantPricing.js';
+import { getCollectionBuyerGuide, getProductGuideLinks, hasMultiplePackageOptions, PACKAGE_PRICE_NOTICE } from '../../src/utils/catalogDiscovery.js';
 import { normalizeShippingConfig } from '../../src/utils/shippingConfig.js';
 import {
   absoluteImageUrl, getCollectionSeoData, getProductImages, getProductSlug,
@@ -88,6 +89,7 @@ function renderProduct(product) {
   const images = getProductImages(product);
   const categoryInfo = getCollectionSeoData(product.category || 'all');
   const displayPrice = getDefaultDisplayPrice(product);
+  const guides = getProductGuideLinks(product);
   const factRows = [
     facts.fabric && ['Fabric', facts.fabric],
     facts.colors.length && ['Colours', facts.colors.join(', ')],
@@ -101,14 +103,25 @@ function renderProduct(product) {
     '</div><div><p class="seo-eyebrow">' + link(categoryInfo.canonicalPath, product.categoryLabel || categoryInfo.h1) + '</p>' +
     '<h1>' + esc(product.title) + '</h1>' +
     (priceText(displayPrice) ? '<p class="seo-price">' + esc(priceText(displayPrice)) + '</p>' : '') +
+    (hasMultiplePackageOptions(product) ? '<p>' + esc(PACKAGE_PRICE_NOTICE) + '</p>' : '') +
     (typeof product.inStock === 'boolean' ? '<p>' + (product.inStock ? 'In stock' : 'Out of stock') + '</p>' : '') +
     (facts.description ? '<p>' + esc(facts.description) + '</p>' : '') +
     '<h2>Product details</h2><dl>' + rows + '</dl>' +
     (facts.details.length ? '<ul>' + facts.details.map(detail => '<li>' + esc(detail) + '</li>').join('') + '</ul>' : '') +
     (!facts.includes ? '<p>Check the specific product description and contact our team to confirm package inclusions before ordering.</p>' : '') +
+    (guides.length ? '<h2>Fabric &amp; styling guides</h2><p>Read more about the fabric, fit and styling of your outfit before ordering.</p>' + listLinks(guides) : '') +
     '<p>' + link('/shipping', 'Delivery and exchange policy') + ' · ' + link('/faq', 'Sizing and ordering FAQs') + '</p>' +
     '<p><a class="seo-button" href="' + esc(BRAND_CONFIG.getWhatsAppSupportUrl('Hello YASRAF, I would like information about ' + product.title)) +
     '">Ask about this dress on WhatsApp</a></p></div></article>';
+}
+
+function renderCollectionGuide(category, products) {
+  const guide = getCollectionBuyerGuide(category, products);
+  if (!guide) return '';
+  return '<section class="seo-readable"><h2>' + esc(guide.heading) + '</h2>' +
+    (guide.priceLine ? '<p>' + esc(guide.priceLine) + '</p>' : '') +
+    guide.questions.map(([question, answer]) => '<h3>' + esc(question) + '</h3><p>' + esc(answer) + '</p>').join('') +
+    listLinks(guide.links) + '</section>';
 }
 
 function renderBlogPost(post) {
@@ -171,7 +184,7 @@ function pageContent({ page, product, blogPost, products = [], posts = [], categ
       const info = getCollectionSeoData(category);
       const filtered = products.filter(p => matchesCategory(p, normalizeCollectionSlug(category)));
       return '<section><h1>' + esc(info.h1) + '</h1><p class="seo-lede">' + esc(info.intro) +
-        '</p><h2>Current styles</h2>' + productList(filtered, true) +
+        '</p><h2>Current styles</h2>' + productList(filtered, true) + renderCollectionGuide(normalizeCollectionSlug(category), products) +
         '<p>' + link('/collections', 'All collections') + ' · ' + link('/faq', 'Shopping and size guide FAQs') + '</p></section>';
     }
     case 'blog': return '<section class="seo-readable"><h1>The Atelier Journal</h1>' +

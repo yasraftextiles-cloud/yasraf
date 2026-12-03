@@ -12,6 +12,7 @@ import { WhatsAppIcon } from '../components/SocialIcons';
 import { useShippingConfig } from '../context/ShippingConfigContext.jsx';
 import { findCatalogVariant, getVariantDisplayPrice } from '../utils/variantPricing.js';
 import { getPublicProductFacts } from '../utils/publicProductFacts.js';
+import { getProductGuideLinks, hasMultiplePackageOptions, PACKAGE_PRICE_NOTICE } from '../utils/catalogDiscovery.js';
 
 export default function ProductDetailPage({
   product,
@@ -62,6 +63,7 @@ export default function ProductDetailPage({
   const discountPercent = convertedOriginal
     ? Math.round(((product.originalPrice - displayPrice) / product.originalPrice) * 100) : 0;
   const facts = getPublicProductFacts(product);
+  const guideLinks = getProductGuideLinks(product);
   const productSku = (matchedVariant?.sku || product.sku)?.trim() || null;
 
   const validateSelection = () => {
@@ -286,6 +288,11 @@ export default function ProductDetailPage({
               <p className="text-[11px] text-[#8c867f] tracking-wide">
                 Taxes included. Complimentary shipping on orders of Rs. {freeShippingThreshold.toLocaleString('en-PK')} or more.
               </p>
+              {hasMultiplePackageOptions(product) && (
+                <p className="text-[11.5px] leading-relaxed text-[#67615c] mt-2">
+                  {PACKAGE_PRICE_NOTICE} <a className="underline underline-offset-2" href={BRAND_CONFIG.getWhatsAppSupportUrl('Hello YASRAF, please confirm 2-piece and 3-piece package prices for ' + product.title)} target="_blank" rel="noopener noreferrer">Ask on WhatsApp</a>.
+                </p>
+              )}
             </div>
 
             {/* Cash on Delivery / Express Dispatch Trust Banner */}
@@ -490,6 +497,18 @@ export default function ProductDetailPage({
 
       {product.product_video_path && <ProductVideo key={`${product.id}:${product.product_video_path}`} path={product.product_video_path}
         poster={images[0]} title={product.title} instagram={product.product_instagram_url} />}
+
+      {guideLinks.length > 0 && (
+        <section className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 mt-10 sm:mt-16">
+          <div className="border-t border-[#e5dfd7] pt-5">
+            <h2 className="text-lg font-medium mb-2 text-[#2c2824]" style={{ fontFamily: 'var(--font-family-editorial)' }}>Fabric & styling guides</h2>
+            <p className="text-sm text-[#67615c] mb-3">Read more about the fabric, fit and styling of your outfit before ordering.</p>
+            <div className="flex flex-wrap gap-x-6 gap-y-3 text-[12px] text-[#6f542c]">
+              {guideLinks.map(item => <a key={item.href} href={item.href} className="underline underline-offset-4">{item.label} &rarr;</a>)}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* 3. "Complete The Look" / "You May Also Like" 4-Column Grid matching Jahaan */}
       {relatedProducts.length > 0 && (

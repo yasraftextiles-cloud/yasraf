@@ -503,7 +503,7 @@ export default function AccountPage({
                       <Package size={36} className="account-empty-icon mx-auto" />
                       <h4 className="account-empty-title">No Orders Placed Yet</h4>
                       <p className="account-empty-desc">
-                        Explore our latest luxury prêt collections and artisan unstitched pieces.
+                        Explore our latest luxury prêt and stitched ready-to-wear collections.
                       </p>
                       <button
                         type="button"

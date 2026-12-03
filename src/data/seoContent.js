@@ -4,7 +4,7 @@ import { BRAND_CONFIG } from './brandConfig.js';
 import { normalizeShippingConfig } from '../utils/shippingConfig.js';
 
 export const BRAND_SUMMARY =
-  "YASRAF Textiles is a Pakistani women's clothing brand and manufacturer, offering ready-to-wear, luxury prêt, festive and seasonal outfits.";
+  "YASRAF Textiles is a Pakistani women's stitched clothing brand and manufacturer, offering ready-to-wear suits, luxury prêt, festive and seasonal outfits.";
 
 export const ABOUT_SECTIONS = [
   {
@@ -33,6 +33,11 @@ export function getSiteFaqs(config) {
     question: 'Where can I buy ready-to-wear Pakistani dresses online?',
     answer: 'YASRAF offers coordinated ready-to-wear outfits in Pakistan. Browse the Ready to Wear collection for current designs, colours, prices and available sizes.',
     links: [{ label: 'Shop ready-to-wear', href: '/collections/ready-to-wear' }]
+  },
+  {
+    question: 'Are all YASRAF dresses stitched?',
+    answer: 'Yes. YASRAF sells stitched ready-to-wear dresses. Select an available garment size and check the product-specific measurements and package details before ordering.',
+    links: [{ label: 'Browse stitched outfits', href: '/collections/ready-to-wear' }]
   },
   {
     question: 'What is the difference between a two-piece and three-piece suit?',

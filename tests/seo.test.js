@@ -9,6 +9,8 @@ import { createPublicData, resolvePublicConfig } from '../server/seo/publicData.
 import { sanitizeEditorialHtml } from '../server/seo/render.js';
 import { normalizeShippingConfig, shippingForSubtotal } from '../src/utils/shippingConfig.js';
 import { variantPricingState, syncBasePrice, variantPriceForSave, getDefaultDisplayPrice } from '../src/utils/variantPricing.js';
+import { matchesCategory, collectionHasIndexableInventory, getShoppingNav } from '../src/data/categories.js';
+import { getCollectionBuyerGuide, getProductSearchTitle, hasMultiplePackageOptions, PACKAGE_PRICE_NOTICE } from '../src/utils/catalogDiscovery.js';
 
 const template = '<!doctype html><html><head><title>Home</title>' +
   '<meta name="description" content="home"><link rel="canonical" href="https://yasraftextiles.com/">' +
@@ -66,7 +68,7 @@ test('public product HTML has unique canonical, real content and one schema befo
   const res = await handler(request('/products/garden-dress?kind=blog&slug=wrong'));
   assert.equal(res.status, 200);
   const html = await res.text();
-  assert.match(html, /<title>Garden Dress \| Ready to Wear \| YASRAF Textiles<\/title>/);
+  assert.match(html, /<title>Garden Dress \| Slub Silk Suit \| YASRAF<\/title>/);
   assert.match(html, /<link rel="canonical" href="https:\/\/yasraftextiles.com\/products\/garden-dress">/);
   assert.match(html, /<h1>Garden Dress<\/h1>/);
   assert.match(html, /A genuine floral printed shirt/);
@@ -114,9 +116,58 @@ test('internal function rewrite works; empty known categories are not indexable'
   const rewritten = await handler(request('/.netlify/functions/seo-page?kind=product&slug=garden-dress'));
   assert.equal(rewritten.status, 200);
   assert.match(await rewritten.text(), /Garden Dress/);
-  const empty = await handler(request('/collections/unstitched'));
+  const empty = await handler(request('/collections/khaddar-silk'));
   assert.equal(empty.status, 200);
   assert.match(empty.headers.get('x-robots-tag'), /noindex/);
+});
+
+test('legacy fabric placeholder is not a real fabric or a summer/fabric match', () => {
+  const unknown = { ...product, fabric: 'Luxury Egyptian Lawn & Pure Silk', collections: [], category: 'ready-to-wear' };
+  assert.equal(matchesCategory(unknown, 'summer'), false);
+  assert.equal(matchesCategory(unknown, 'slub-silk'), false);
+  assert.equal(getPublicProductFacts(unknown).fabric, '');
+  assert.doesNotMatch(getProductSearchTitle(unknown), /Egyptian Lawn|Pure Silk/);
+});
+
+test('shopping pages use actual price and fabric, not broad tags or guesses', async () => {
+  const another = { ...product, id: 'yas-demo-two', slug: 'another-dress', title: 'Another Dress', price: 2499,
+    variants: [{ size: 'S', color: 'Green', price: 2499, stock: 2 }] };
+  const expensive = { ...product, id: 'yas-demo-three', slug: 'expensive-dress', title: 'Expensive Dress', price: 3500,
+    variants: [{ size: 'S', color: 'Green', price: 3500, stock: 2 }], fabric: 'Kotrai' };
+  const all = [product, another, expensive];
+  assert.equal(matchesCategory(expensive, 'under-3000'), false);
+  assert.equal(matchesCategory(expensive, 'slub-silk'), false);
+  assert.equal(collectionHasIndexableInventory(all, 'under-3000'), true);
+  assert.equal(collectionHasIndexableInventory(all, 'kotrai'), false);
+  assert.deepEqual(getShoppingNav(all).map(x => x.category), ['under-3000','slub-silk']);
+  assert.match(getCollectionBuyerGuide('under-3000', all).priceLine, /2,499.*2,699/);
+  const response = await makeSeoPageHandler({ template, api: { ...api, listProducts: async () => all } })(request('/collections/under-3000'));
+  const html = await response.text();
+  assert.equal(response.status, 200);
+  assert.match(html, /Ready to Wear Dresses Under Rs\. 3,000/);
+  assert.match(html, /Another Dress/);
+  assert.doesNotMatch(html, /Expensive Dress/);
+  assert.match(html, /Which YASRAF dresses cost under Rs\. 3,000/);
+  assert.match(html, /\/collections\/slub-silk/);
+  const entries = sitemapEntries({ products: all, posts: [] });
+  assert.ok(entries.some(x => x.loc.endsWith('/collections/under-3000')));
+  assert.ok(!entries.some(x => x.loc.endsWith('/collections/kotrai')));
+});
+
+test('old stitching category permanently redirects to the ready-to-wear collection', async () => {
+  const response = await makeSeoPageHandler({ template, api })(request('/collections/unstitched'));
+  assert.equal(response.status, 301);
+  assert.equal(response.headers.get('location'), 'https://yasraftextiles.com/collections/ready-to-wear');
+});
+
+test('separate two/three-piece package pricing is shown without changing the listed variant price', async () => {
+  const dual = { ...product, title: 'Garden Dress– 2PC / 3PC', includes: '2-piece: shirt and trousers. 3-piece: includes dupatta.' };
+  assert.equal(hasMultiplePackageOptions(dual), true);
+  assert.match(getProductSearchTitle(dual), /2PC\/3PC Slub Silk Suit/);
+  const runtime = makeSeoPageHandler({ template, api: { ...api, findProduct: async () => dual } });
+  const html = await (await runtime(request('/products/garden-dress'))).text();
+  assert.ok(html.includes(PACKAGE_PRICE_NOTICE));
+  assert.match(html, /"price":2699/);
 });
 
 test('temporary data failure returns 503, not a false 404 or empty success sitemap', async () => {

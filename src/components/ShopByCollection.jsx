@@ -3,11 +3,11 @@ import { ArrowLeft, ArrowRight } from 'lucide-react';
 
 const COLLECTIONS = [
   {
-    id: 'unstitched',
-    title: 'Unstitched',
-    category: 'unstitched',
-    image: '/images/collection-unstitched.jpg',
-    tag: 'UNSTITCHED'
+    id: 'under-3000',
+    title: 'Under Rs. 3,000',
+    category: 'under-3000',
+    image: 'https://iuqbowzfuzqjddxosdky.supabase.co/storage/v1/object/public/product-images/catalog/1794904874392_Mustard_Floral_Kurta_with_Green_Dupatta-1.webp',
+    tag: 'SHOP BY BUDGET'
   },
   {
     id: 'ready-to-wear',

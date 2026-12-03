@@ -2,7 +2,7 @@ import {
   COLLECTION_SEO_DATA, PRODUCTION_DOMAIN, getProductSlug,
   isValidSeoSlug, normalizeCollectionSlug
 } from '../../src/utils/seo.js';
-import { matchesCategory } from '../../src/data/categories.js';
+import { collectionHasIndexableInventory } from '../../src/data/categories.js';
 
 // These are actual public, canonical React routes (not auth/account/checkout URLs).
 const CORE_PATHS = ['/', '/collections', '/about', '/contact', '/shipping', '/faq', '/blog'];
@@ -13,7 +13,7 @@ export function collectionSlugs(products = []) {
     ...products.flatMap(product => [product.category, ...(Array.isArray(product.collections) ? product.collections : [])])
   ].filter(Boolean).map(normalizeCollectionSlug));
   return [...candidates].filter(slug =>
-    slug !== 'all' && isValidSeoSlug(slug) && products.some(product => matchesCategory(product, slug))
+    slug !== 'all' && isValidSeoSlug(slug) && collectionHasIndexableInventory(products, slug)
   ).sort();
 }
 

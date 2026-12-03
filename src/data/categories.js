@@ -1,5 +1,20 @@
 // Canonical shared category & collection taxonomy for YASRAF Textiles
 // Used across storefront header, admin product forms, filters, and collections
+import { getPublicFabric } from '../utils/publicProductFacts.js';
+import { getDefaultDisplayPrice } from '../utils/variantPricing.js';
+
+// Shopping destinations derive from live catalogue facts. They are not manual
+// merchandising labels and do not require an admin to tag every new product.
+export const SHOPPING_COLLECTIONS = [
+  { id: 'under-3000', label: 'Ready to Wear Under Rs. 3,000' },
+  { id: 'slub-silk', label: 'Slub Silk Suits' },
+  { id: 'kotrai', label: 'Kotrai Suits' },
+  { id: 'khaddar-silk', label: 'Khaddar Silk Suits' }
+];
+
+export function isShoppingCollection(id) {
+  return SHOPPING_COLLECTIONS.some(item => item.id === id);
+}
 
 export const PRODUCT_CATEGORIES = [
   { id: 'luxury-pret', label: 'Luxury Prêt' },
@@ -7,8 +22,7 @@ export const PRODUCT_CATEGORIES = [
   { id: 'festive', label: 'Festive' },
   { id: 'party-wear', label: 'Party Wear' },
   { id: 'winter-collection', label: 'Winter Collection' },
-  { id: 'summer', label: 'Summer' },
-  { id: 'unstitched', label: 'Unstitched' }
+  { id: 'summer', label: 'Summer' }
 ];
 
 export const BASE_COLLECTIONS = [
@@ -20,7 +34,6 @@ export const BASE_COLLECTIONS = [
   { id: 'party-wear', label: 'Party Wear' },
   { id: 'winter-collection', label: 'Winter Collection' },
   { id: 'summer', label: 'Summer' },
-  { id: 'unstitched', label: 'Unstitched' },
   { id: 'sale', label: 'Sale' }
 ];
 
@@ -28,7 +41,6 @@ export const NAV_CATEGORIES = [
   { id: 'all', label: 'All Products', shortLabel: 'All' },
   { id: 'new-in', label: 'New In', shortLabel: 'New In', badge: 'NEW' },
   { id: 'ready-to-wear', label: 'Ready to Wear', shortLabel: 'Ready to Wear' },
-  { id: 'unstitched', label: 'Unstitched', shortLabel: 'Unstitched' },
   { id: 'summer', label: 'Summer', shortLabel: 'Summer' },
   { id: 'festive', label: 'Festive', shortLabel: 'Festive' },
   { id: 'luxury-pret', label: 'Luxury Prêt', shortLabel: 'Luxury Prêt', badge: 'LUXE' },
@@ -40,9 +52,11 @@ export const NAV_CATEGORIES = [
 
 export function getCategoryLabel(categoryId) {
   if (!categoryId) return 'Luxury Prêt';
+  if (categoryId === 'unstitched') return 'Ready to Wear';
   const match = PRODUCT_CATEGORIES.find((c) => c.id === categoryId) ||
                 BASE_COLLECTIONS.find((c) => c.id === categoryId) ||
-                NAV_CATEGORIES.find((c) => c.id === categoryId);
+                NAV_CATEGORIES.find((c) => c.id === categoryId) ||
+                SHOPPING_COLLECTIONS.find((c) => c.id === categoryId);
   if (match) return match.label;
   return categoryId
     .split('-')
@@ -60,11 +74,20 @@ export function matchesCategory(p, catId) {
   const catF = (p.category || '').toLowerCase().trim();
   const occF = (p.occasion || '').toLowerCase().trim();
   const tagF = (p.tag || '').toLowerCase().trim();
-  const fabF = (p.fabric || '').toLowerCase().trim();
+  const fabF = getPublicFabric(p.fabric).toLowerCase().trim();
   const fabCat = (p.fabricCategory || '').toLowerCase().trim();
 
+  if (c === 'under-3000') {
+    const price = getDefaultDisplayPrice(p);
+    return Number.isFinite(price) && price > 0 && price < 3000 && matchesCategory(p, 'ready-to-wear');
+  }
+  if (c === 'slub-silk') return /\bslub\s+silk\b/.test(fabF);
+  if (c === 'kotrai') return /\bkotrai\b/.test(fabF);
+  if (c === 'khaddar-silk') return /\bkhaddar\s+silk\b/.test(fabF);
+
   if (c === 'ready-to-wear') return catF === 'ready-to-wear' || occF.includes('ready to wear') || inCols;
-  if (c === 'unstitched') return catF === 'unstitched' || (Array.isArray(p.sizes) && p.sizes.some((s) => String(s).toLowerCase().includes('unstitched'))) || inCols;
+  // Only retain a legacy-route alias; never display an obsolete category.
+  if (c === 'unstitched') return matchesCategory(p, 'ready-to-wear');
   if (c === 'luxury-pret') return catF === 'luxury-pret' || occF.includes('luxury') || inCols;
   if (c === 'party-wear' || c === 'formal') return catF === 'party-wear' || catF === 'festive' || occF.includes('party') || occF.includes('festive') || occF.includes('formal') || inCols;
   if (c === 'summer') return catF === 'summer' || fabCat.includes('lawn') || fabF.includes('lawn') || inCols;
@@ -74,6 +97,17 @@ export function matchesCategory(p, catId) {
   if (c === 'best-sellers') return Boolean(p.isBestSeller || inCols);
   if (c === 'new-in') return Boolean(p.isNew || inCols);
   return catF === c || occF === c || inCols;
+}
+
+export function collectionHasIndexableInventory(products, category) {
+  const minimum = isShoppingCollection(category) ? 2 : 1;
+  return (products || []).filter(product => product.isPublished !== false &&
+    product.is_published !== false && matchesCategory(product, category)).length >= minimum;
+}
+
+export function getShoppingNav(products) {
+  return SHOPPING_COLLECTIONS.filter(item => collectionHasIndexableInventory(products, item.id))
+    .map(item => ({ category: item.id, label: item.label }));
 }
 
 export function getMarkdownPercent(product) {
