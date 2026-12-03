@@ -226,10 +226,13 @@ test('FAQ answers, about brand and shipping policy are present in initial HTML',
   assert.match(faqHtml, /"@type":"FAQPage"/);
   assert.match(faqHtml, /Rs\. 10,000 or more/);
   assert.match(faqHtml, /standard fee is Rs\. 200/);
+  assert.match(faqHtml, /Cash refunds are not offered under this store policy/);
   const about = await handler(request('/about'));
   assert.match(await about.text(), /own manufacturing unit/);
   const shipping = await handler(request('/shipping'));
-  assert.match(await shipping.text(), /Rs\. 10,000 or more/);
+  const shippingHtml = await shipping.text();
+  assert.match(shippingHtml, /Rs\. 10,000 or more/);
+  assert.match(shippingHtml, /Cash refunds are not offered under this store policy/);
 });
 
 test('metadata and structured data use real product price, image, sizes and stock', () => {

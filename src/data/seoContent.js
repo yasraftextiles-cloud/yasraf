@@ -6,6 +6,9 @@ import { normalizeShippingConfig } from '../utils/shippingConfig.js';
 export const BRAND_SUMMARY =
   "YASRAF Textiles is a Pakistani women's stitched clothing brand and manufacturer, offering ready-to-wear suits, luxury prêt, festive and seasonal outfits.";
 
+export const EXCHANGE_POLICY_SUMMARY =
+  'YASRAF offers exchanges only within seven days of parcel receipt. Cash refunds are not offered under this store policy. This does not limit any rights under applicable law.';
+
 export const ABOUT_SECTIONS = [
   {
     heading: 'From fabric to finished outfit',
@@ -68,7 +71,7 @@ export function getSiteFaqs(config) {
   },
   {
     question: 'Can I exchange a dress if it does not fit?',
-    answer: 'YASRAF offers a seven-day exchange window subject to its exchange policy. The garment should be unworn, unwashed and undamaged, with its original tags and packaging. Contact customer care with your order details to request an exchange.',
+    answer: EXCHANGE_POLICY_SUMMARY + ' The garment should be unworn, unwashed and undamaged, with its original tags and packaging. Contact customer care with your order details to request an exchange.',
     links: [{ label: 'Read the exchange policy', href: '/shipping' }]
   },
   {

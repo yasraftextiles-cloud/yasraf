@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowLeft, Truck, RefreshCw, ShieldCheck, CheckCircle2, Clock, Phone, AlertCircle } from 'lucide-react';
 import { BRAND_CONFIG } from '../data/brandConfig';
+import { EXCHANGE_POLICY_SUMMARY } from '../data/seoContent.js';
 import { useShippingConfig } from '../context/ShippingConfigContext.jsx';
 
 export default function ShippingPolicyPage({ onBackToHome, onOpenConcierge }) {
@@ -188,7 +189,7 @@ export default function ShippingPolicyPage({ onBackToHome, onOpenConcierge }) {
             7-Day Seamless Exchange Policy
           </h2>
           <p className="text-[13px] text-[#67615c] font-light leading-relaxed mb-4">
-            We take pride in our impeccable tailoring and premium fabrication. If an article doesn't fit quite right or requires exchange, we offer a straightforward 7-day exchange window:
+            {EXCHANGE_POLICY_SUMMARY}
           </p>
 
           <div className="space-y-2 mb-6">
