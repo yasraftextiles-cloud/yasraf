@@ -1,4 +1,4 @@
-import sanitize from 'sanitize-html';
+import sanitize from './sanitizer.generated.cjs';
 import { matchesCategory } from '../../src/data/categories.js';
 import { BRAND_CONFIG } from '../../src/data/brandConfig.js';
 import { BRAND_SUMMARY, ABOUT_SECTIONS, getSiteFaqs } from '../../src/data/seoContent.js';

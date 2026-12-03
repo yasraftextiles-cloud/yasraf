@@ -4,9 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "node scripts/prepare-seo-runtime.js --dev && vite",
-    "build": "vite build && node scripts/prepare-seo-runtime.js",
-    "test:seo": "node --test tests/seo.test.js",
+    "prepare:seo": "node scripts/prepare-seo-sanitizer.js",
+    "dev": "npm run prepare:seo && node scripts/prepare-seo-runtime.js --dev && vite",
+    "build": "npm run prepare:seo && vite build && node scripts/prepare-seo-runtime.js",
+    "test:seo": "npm run prepare:seo && node --test tests/seo.test.js",
     "lint": "oxlint",
     "preview": "vite preview"
   },
@@ -28,6 +29,7 @@
     "@types/react-dom": "^19.2.7",
     "@vitejs/plugin-react": "^6.1.1",
     "autoprefixer": "^10.6.1",
+    "esbuild": "0.28.2",
     "oxlint": "^1.81.0",
     "postcss": "^8.5.28",
     "sharp": "^0.35.5",
