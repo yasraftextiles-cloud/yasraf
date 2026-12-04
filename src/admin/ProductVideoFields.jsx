@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Upload, Trash2 } from 'lucide-react';
 import { getProductVideoUrl } from '../services/productVideoService.js';
 import { validateProductVideo } from '../utils/productVideo.js';
@@ -7,6 +7,7 @@ export default function ProductVideoFields({ value, onChange, disabled, progress
   const [error, setError] = useState('');
   const [preview, setPreview] = useState(null);
   const [loading, setLoading] = useState(false);
+  const selectedFileRef = useRef(null);
 
   useEffect(() => () => {
     if (preview?.startsWith('blob:')) URL.revokeObjectURL(preview);
@@ -16,7 +17,14 @@ export default function ProductVideoFields({ value, onChange, disabled, progress
     setError('');
     setLoading(true);
     try {
-      setPreview(value.file ? URL.createObjectURL(value.file) : await getProductVideoUrl(value.path));
+      const selectedFile = value.fileName ? selectedFileRef.current : null;
+      if (selectedFile) {
+        setPreview(URL.createObjectURL(selectedFile));
+      } else if (value.path) {
+        setPreview(await getProductVideoUrl(value.path));
+      } else {
+        throw new Error('No video available for preview');
+      }
     } catch {
       setError('The video preview could not be opened. Your product changes are still here.');
     }
@@ -33,32 +41,36 @@ export default function ProductVideoFields({ value, onChange, disabled, progress
       <div className="flex flex-wrap items-center gap-3">
         <label className={`inline-flex items-center gap-2 border border-[#1a1814] px-3 py-2 text-xs font-medium focus-within:outline-2 ${disabled || loading ? 'opacity-50' : 'cursor-pointer hover:bg-[#faf8f6]'}`}>
           <Upload size={15} aria-hidden="true" />
-          {value.path || value.file ? 'Replace video' : 'Select MP4'}
+          {value.path || value.fileName ? 'Replace video' : 'Select MP4'}
           <input className="sr-only" type="file" accept="video/mp4,.mp4" disabled={disabled || loading} onChange={(event) => {
-            const file = event.currentTarget.files?.[0];
-            event.currentTarget.value = '';
+            const input = event.currentTarget;
+            const file = input.files?.[0];
             if (!file) return;
             const message = validateProductVideo(file);
+            input.value = '';
             setError(message || '');
-            if (!message) {
-              setPreview(null);
-              onChange({ ...value, file });
-            }
+            if (message) return;
+            selectedFileRef.current = file;
+            setPreview(null);
+            // Do not put an MP4 File into React component state.
+            onChange({ ...value, fileName: file.name }, file);
           }} />
         </label>
-        {(value.path || value.file) && (
+        {(value.path || value.fileName) && (
           <button type="button" className="inline-flex items-center gap-1.5 text-xs text-[#9b1c1c] underline underline-offset-2 disabled:opacity-50" disabled={disabled || loading} onClick={() => {
-            setPreview(null); setError(''); onChange({ path: null, file: null, instagram: '' });
+            selectedFileRef.current = null;
+            setPreview(null); setError('');
+            onChange({ path: null, fileName: null, instagram: '' }, null);
           }}>
             <Trash2 size={14} aria-hidden="true" /> Remove video
           </button>
         )}
       </div>
 
-      {value.file && <p className="text-xs break-all">Selected: {value.file.name}</p>}
-      {(value.file || value.path) && !preview && (
+      {value.fileName && <p className="text-xs break-all">Selected: {value.fileName}</p>}
+      {(value.fileName || value.path) && !preview && (
         <button type="button" className="text-xs underline underline-offset-2" onClick={showPreview} disabled={disabled || loading}>
-          {loading ? 'Loading preview…' : value.file ? 'Preview selected video' : 'Preview uploaded video'}
+          {loading ? 'Loading preview…' : value.fileName ? 'Preview selected video' : 'Preview uploaded video'}
         </button>
       )}
       {preview && !disabled && (
