@@ -8,6 +8,7 @@ import { CURRENCIES } from '../data/products';
 import { BRAND_CONFIG } from '../data/brandConfig';
 import ProductCard from '../components/ProductCard';
 import ProductVideo from '../components/ProductVideo.jsx';
+import { normalizeInstagramPost } from '../utils/productVideo.js';
 import { WhatsAppIcon } from '../components/SocialIcons';
 import { useShippingConfig } from '../context/ShippingConfigContext.jsx';
 import { findCatalogVariant } from '../utils/variantPricing.js';
@@ -533,8 +534,15 @@ export default function ProductDetailPage({
         </div>
       </div>
 
-      {product.product_video_path && <ProductVideo key={`${product.id}:${product.product_video_path}`} path={product.product_video_path}
-        poster={images[0]} title={product.title} instagram={product.product_instagram_url} />}
+      {(product.product_video_path || normalizeInstagramPost(product.product_instagram_url)) && (
+        <ProductVideo
+          key={`${product.id}:${product.product_video_path || product.product_instagram_url}`}
+          path={product.product_video_path}
+          poster={images[0]}
+          title={product.title}
+          instagram={product.product_instagram_url}
+        />
+      )}
 
       {guideLinks.length > 0 && (
         <section className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 mt-10 sm:mt-16">

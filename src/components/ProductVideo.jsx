@@ -2,7 +2,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowUpRight, GripHorizontal, Pause, Play, Volume2, VolumeX, X } from 'lucide-react';
 import { getProductVideoUrl } from '../services/productVideoService.js';
-import { normalizeInstagramPost } from '../utils/productVideo.js';
+import { getInstagramEmbedUrl, normalizeInstagramPost } from '../utils/productVideo.js';
 
 const INSET = 12;
 const DRAG_THRESHOLD = 6;
@@ -130,6 +130,72 @@ function VideoDialog({ path, poster, title, instagram, onClose }) {
   );
 }
 
+
+function InstagramVideoDialog({ instagram, poster, title, onClose }) {
+  const dialog = useRef(null);
+  const titleId = useId();
+  const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const embedUrl = getInstagramEmbedUrl(instagram);
+
+  useEffect(() => {
+    const element = dialog.current;
+    if (element && !element.open) element.showModal();
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, []);
+
+  return createPortal(
+    <dialog ref={dialog} aria-labelledby={titleId}
+      className="fixed inset-0 m-auto w-[min(92vw,26rem)] max-w-none max-h-[calc(100dvh-1.5rem)] overflow-hidden rounded-[1.4rem] border border-white/15 bg-[#171411] p-0 text-white shadow-[0_24px_90px_#0008] backdrop:bg-black/70 backdrop:backdrop-blur-sm"
+      onCancel={(event) => { event.preventDefault(); onClose(); }}
+      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <div className="relative flex h-[min(88dvh,730px)] min-h-0 flex-col overflow-hidden">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/15 bg-[#171411] px-4 py-3">
+          <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#f6ecdf]">Yasraf in motion</span>
+          <button type="button" autoFocus aria-label="Close product video" onClick={onClose}
+            className="grid size-10 place-items-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/30">
+            <X size={19} aria-hidden="true" />
+          </button>
+        </div>
+        <div className="relative min-h-0 flex-1 overflow-hidden bg-[#faf8f6]">
+          {!loaded && !failed && (
+            <div className="absolute inset-0 grid place-items-center" role="status">
+              {poster && <img src={poster} alt="" className="absolute inset-0 size-full object-cover opacity-15" />}
+              <p className="relative text-sm text-[#2c2824]">Loading Instagram video…</p>
+            </div>
+          )}
+          {failed ? (
+            <div className="flex h-full flex-col items-center justify-center gap-3 px-5 text-center text-sm text-[#2c2824]">
+              <p>Instagram video could not load here.</p>
+              <a href={instagram} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-4">Watch on Instagram</a>
+            </div>
+          ) : (
+            <iframe
+              src={embedUrl}
+              title={`Instagram video for ${title}`}
+              loading="eager"
+              allow="autoplay; encrypted-media; picture-in-picture; web-share"
+              referrerPolicy="strict-origin-when-cross-origin"
+              onLoad={() => setLoaded(true)}
+              onError={() => setFailed(true)}
+              className="relative block h-full w-full border-0 bg-white"
+            />
+          )}
+        </div>
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-white/15 bg-[#171411] px-3 py-3 text-white sm:px-4">
+          <p id={titleId} className="min-w-0 flex-1 basis-32 break-words text-base leading-tight" style={{ fontFamily: 'var(--font-family-editorial)' }}>{title}</p>
+          <a href={instagram} target="_blank" rel="noopener noreferrer"
+            className="inline-flex min-h-10 items-center justify-center gap-1 rounded-lg bg-[#f6ecdf] px-3 py-2 text-[10px] font-semibold uppercase tracking-wide text-[#1a1814]">
+            Watch on Instagram <ArrowUpRight size={13} aria-hidden="true" />
+          </a>
+        </div>
+      </div>
+    </dialog>, document.body
+  );
+}
+
 export default function ProductVideo({ path, poster, title, instagram }) {
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState(null);
@@ -212,7 +278,9 @@ export default function ProductVideo({ path, poster, title, instagram }) {
         </span>
         <span className="pointer-events-none absolute inset-x-0 bottom-2 text-center text-[8px] font-semibold uppercase tracking-wider sm:text-[9px]">Watch video</span>
       </button>
-      {open && <VideoDialog path={path} poster={poster} title={title} instagram={normalizeInstagramPost(instagram)} onClose={close} />}
+      {open && (getInstagramEmbedUrl(instagram)
+        ? <InstagramVideoDialog instagram={normalizeInstagramPost(instagram)} poster={poster} title={title} onClose={close} />
+        : <VideoDialog path={path} poster={poster} title={title} instagram={null} onClose={close} />)}
     </>, document.body
   );
 }

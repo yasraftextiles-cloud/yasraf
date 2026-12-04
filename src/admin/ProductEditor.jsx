@@ -8,7 +8,6 @@ import { PRODUCT_CATEGORIES, BASE_COLLECTIONS, getCategoryLabel } from '../data/
 import { supabase } from '../lib/supabase.js';
 import ProductVideoFields from './ProductVideoFields.jsx';
 import ErrorBoundary from '../components/ErrorBoundary.jsx';
-import { uploadProductVideo } from '../services/productVideoService.js';
 import { normalizeInstagramPost } from '../utils/productVideo.js';
 import { variantPricingState, syncBasePrice, variantPriceForSave } from '../utils/variantPricing.js';
 import { getTwoPieceDiscount } from '../utils/packagePricing.js';
@@ -68,12 +67,11 @@ export default function ProductEditor({
   const packageDiscount = getTwoPieceDiscount({ price });
 
   // 4. Photography & Media
+  // Experiment: manage an Instagram URL only. Existing stored MP4 paths remain untouched.
   const [video, setVideo] = useState(() => ({
     path: product?.product_video_path || null,
-    file: null,
     instagram: product?.product_instagram_url || '',
   }));
-  const [videoProgress, setVideoProgress] = useState(null);
   const updateVideo = (next) => { setVideo(next); setIsDirty(true); };
   const [images, setImages] = useState(() => {
     if (!product) return [];
@@ -554,9 +552,8 @@ export default function ProductEditor({
     }
 
     const instagramUrl = normalizeInstagramPost(video.instagram);
-    const hasVideo = Boolean(video.file || video.path);
-    if (video.instagram.trim() && (!instagramUrl || !hasVideo)) {
-      setFormError('The Instagram link requires a video and must be a valid Instagram Reel or post URL.');
+    if (video.instagram.trim() && !instagramUrl) {
+      setFormError('Enter a valid public Instagram Reel or video post URL.');
       scrollWorkspace();
       return;
     }
@@ -688,19 +685,9 @@ export default function ProductEditor({
         }))
       };
 
-      let videoPath = video.path;
-      if (video.file) {
-        setVideoProgress(0);
-        try {
-          videoPath = await uploadProductVideo(video.file, setVideoProgress);
-          setVideo({ ...video, path: videoPath, file: null });
-        } finally {
-          setVideoProgress(null);
-        }
-      }
-
-      if (videoPath !== (product?.product_video_path || null) || instagramUrl !== (product?.product_instagram_url || null)) {
-        payload.product_video_path = videoPath;
+      // Preserve the previous uploaded video for one-click rollback if the experiment is reverted.
+      if (instagramUrl !== (product?.product_instagram_url || null)) {
+        payload.product_video_path = video.path;
         payload.product_instagram_url = instagramUrl;
       }
       const result = await saveProduct(payload);
@@ -1160,7 +1147,7 @@ export default function ProductEditor({
           </div>
 
           <ErrorBoundary title="Product video controls could not be displayed" message="Your other product edits are still here. Try reloading just the video controls.">
-            <ProductVideoFields value={video} onChange={updateVideo} disabled={isSaving} progress={videoProgress} />
+            <ProductVideoFields value={video} onChange={updateVideo} disabled={isSaving} />
           </ErrorBoundary>
 
           {/* Section C: Pricing & Commercials */}
