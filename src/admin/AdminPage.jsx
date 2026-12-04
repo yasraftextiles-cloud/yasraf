@@ -5,6 +5,7 @@ import AdminLogin from './AdminLogin.jsx';
 import AdminLayout from './AdminLayout.jsx';
 import AdminDashboard from './AdminDashboard.jsx';
 import ProductEditor from './ProductEditor.jsx';
+import ErrorBoundary from '../components/ErrorBoundary.jsx';
 import StoreSettingsTab from './StoreSettingsTab.jsx';
 import CollectionsTab from './CollectionsTab.jsx';
 import OrdersTab from './OrdersTab.jsx';
@@ -219,19 +220,24 @@ export default function AdminPage({ onBackToStore }) {
           )}
 
           {(productView === 'new' || productView === 'edit') && (
-            <ProductEditor
-              key={productView === 'edit' ? (selectedProduct?.id || 'edit-product') : 'new-product'}
-              product={productView === 'edit' ? selectedProduct : null}
-              allProducts={products}
-              onSaveSuccess={() => {
-                navigateAdmin('products');
-                loadAdminProducts();
-              }}
-              onCancel={() => {
-                navigateAdmin('products');
-              }}
-            />
-          )}
+            <ErrorBoundary
+              title="Product editor encountered an error"
+              message="The editor could not finish rendering. Please return to the catalog and reopen the product."
+            >
+              <ProductEditor
+                key={productView === 'edit' ? (selectedProduct?.id || 'edit-product') : 'new-product'}
+                product={productView === 'edit' ? selectedProduct : null}
+                allProducts={products}
+                onSaveSuccess={() => {
+                  navigateAdmin('products');
+                  loadAdminProducts();
+                }}
+                onCancel={() => {
+                  navigateAdmin('products');
+                }}
+              />
+            </ErrorBoundary>
+          )>
         </>
       )}
 
