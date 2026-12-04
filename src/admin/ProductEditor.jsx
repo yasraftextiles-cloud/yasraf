@@ -68,13 +68,19 @@ export default function ProductEditor({
   const packageDiscount = getTwoPieceDiscount({ price });
 
   // 4. Photography & Media
+  // Keep large browser File objects out of React state. Store only safe display metadata.
+  const pendingVideoFileRef = useRef(null);
   const [video, setVideo] = useState(() => ({
     path: product?.product_video_path || null,
-    file: null,
+    fileName: null,
     instagram: product?.product_instagram_url || '',
   }));
   const [videoProgress, setVideoProgress] = useState(null);
-  const updateVideo = (next) => { setVideo(next); setIsDirty(true); };
+  const updateVideo = (next, selectedFile) => {
+    if (selectedFile !== undefined) pendingVideoFileRef.current = selectedFile;
+    setVideo(next);
+    setIsDirty(true);
+  };
   const [images, setImages] = useState(() => {
     if (!product) return [];
     if (Array.isArray(product.images) && product.images.length > 0) {
@@ -554,7 +560,7 @@ export default function ProductEditor({
     }
 
     const instagramUrl = normalizeInstagramPost(video.instagram);
-    const hasVideo = Boolean(video.file || video.path);
+    const hasVideo = Boolean(pendingVideoFileRef.current || video.path);
     if (video.instagram.trim() && (!instagramUrl || !hasVideo)) {
       setFormError('The Instagram link requires a video and must be a valid Instagram Reel or post URL.');
       scrollWorkspace();
@@ -689,11 +695,13 @@ export default function ProductEditor({
       };
 
       let videoPath = video.path;
-      if (video.file) {
+      const pendingVideoFile = pendingVideoFileRef.current;
+      if (pendingVideoFile) {
         setVideoProgress(0);
         try {
-          videoPath = await uploadProductVideo(video.file, setVideoProgress);
-          setVideo({ ...video, path: videoPath, file: null });
+          videoPath = await uploadProductVideo(pendingVideoFile, setVideoProgress);
+          pendingVideoFileRef.current = null;
+          setVideo((current) => ({ ...current, path: videoPath, fileName: null }));
         } finally {
           setVideoProgress(null);
         }
