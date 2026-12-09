@@ -11,7 +11,7 @@ export default function EditorialBanner({ discount, featuredProducts, onSelectPr
         <div className="px-3 text-center">
           <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.3em] text-[#713347]">YASRAF Textiles</p>
           <h1 className="text-5xl leading-[0.95] sm:text-7xl xl:text-8xl" style={{ fontFamily: 'var(--font-family-editorial)' }}>
-            {onSale ? '11.11 Sale' : 'Explore the Collection'}
+            {onSale ? '12.12 Sale' : 'Explore the Collection'}
           </h1>
           {onSale && <p className="mt-4 text-base sm:text-lg">Up to <strong>{discount}% off</strong> selected styles</p>}
           <a
