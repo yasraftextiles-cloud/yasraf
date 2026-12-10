@@ -7,6 +7,7 @@ import { uploadProductImage, saveProduct, getCollections } from '../services/sup
 import { PRODUCT_CATEGORIES, BASE_COLLECTIONS, getCategoryLabel } from '../data/categories.js';
 import { supabase } from '../lib/supabase.js';
 import ProductVideoFields from './ProductVideoFields.jsx';
+import { uploadProductVideo } from '../services/productVideoService.js';
 import ErrorBoundary from '../components/ErrorBoundary.jsx';
 import { normalizeInstagramPost } from '../utils/productVideo.js';
 import { variantPricingState, syncBasePrice, variantPriceForSave } from '../utils/variantPricing.js';
@@ -67,12 +68,19 @@ export default function ProductEditor({
   const packageDiscount = getTwoPieceDiscount({ price });
 
   // 4. Photography & Media
-  // Experiment: manage an Instagram URL only. Existing stored MP4 paths remain untouched.
+  // Keep MP4 File objects outside React state to avoid heavy editor re-renders.
+  const pendingVideoFileRef = useRef(null);
   const [video, setVideo] = useState(() => ({
     path: product?.product_video_path || null,
+    fileName: null,
     instagram: product?.product_instagram_url || '',
   }));
-  const updateVideo = (next) => { setVideo(next); setIsDirty(true); };
+  const [videoProgress, setVideoProgress] = useState(null);
+  const updateVideo = (next, selectedFile) => {
+    if (selectedFile !== undefined) pendingVideoFileRef.current = selectedFile;
+    setVideo(next);
+    setIsDirty(true);
+  };
   const [images, setImages] = useState(() => {
     if (!product) return [];
     if (Array.isArray(product.images) && product.images.length > 0) {
@@ -685,9 +693,22 @@ export default function ProductEditor({
         }))
       };
 
-      // Preserve the previous uploaded video for one-click rollback if the experiment is reverted.
-      if (instagramUrl !== (product?.product_instagram_url || null)) {
-        payload.product_video_path = video.path;
+      let videoPath = video.path;
+      if (pendingVideoFileRef.current) {
+        setVideoProgress(0);
+        try {
+          const selectedFile = pendingVideoFileRef.current;
+          videoPath = await uploadProductVideo(selectedFile, setVideoProgress);
+          pendingVideoFileRef.current = null;
+          setVideo((current) => ({ ...current, path: videoPath, fileName: null }));
+        } finally {
+          setVideoProgress(null);
+        }
+      }
+
+      if (videoPath !== (product?.product_video_path || null)
+        || instagramUrl !== (product?.product_instagram_url || null)) {
+        payload.product_video_path = videoPath;
         payload.product_instagram_url = instagramUrl;
       }
       const result = await saveProduct(payload);
@@ -1147,7 +1168,7 @@ export default function ProductEditor({
           </div>
 
           <ErrorBoundary title="Product video controls could not be displayed" message="Your other product edits are still here. Try reloading just the video controls.">
-            <ProductVideoFields value={video} onChange={updateVideo} disabled={isSaving} />
+            <ProductVideoFields value={video} onChange={updateVideo} disabled={isSaving} progress={videoProgress} />
           </ErrorBoundary>
 
           {/* Section C: Pricing & Commercials */}

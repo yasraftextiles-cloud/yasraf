@@ -278,9 +278,9 @@ export default function ProductVideo({ path, poster, title, instagram }) {
         </span>
         <span className="pointer-events-none absolute inset-x-0 bottom-2 text-center text-[8px] font-semibold uppercase tracking-wider sm:text-[9px]">Watch video</span>
       </button>
-      {open && (getInstagramEmbedUrl(instagram)
-        ? <InstagramVideoDialog instagram={normalizeInstagramPost(instagram)} poster={poster} title={title} onClose={close} />
-        : <VideoDialog path={path} poster={poster} title={title} instagram={null} onClose={close} />)}
+      {open && (path
+        ? <VideoDialog path={path} poster={poster} title={title} instagram={normalizeInstagramPost(instagram)} onClose={close} />
+        : <InstagramVideoDialog instagram={normalizeInstagramPost(instagram)} poster={poster} title={title} onClose={close} />)}
     </>, document.body
   );
 }
