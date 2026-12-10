@@ -41,6 +41,11 @@ export default class ErrorBoundary extends React.Component {
           <p style={{ fontSize: '0.82rem', color: '#7a756f', marginBottom: '1.25rem', lineHeight: 1.5 }}>
             {this.props.message || 'We encountered a momentary issue displaying this content. Please try again.'}
           </p>
+          {this.props.showErrorDetails && this.state.error?.message && (
+            <p style={{ margin: '0 0 1rem', overflowWrap: 'anywhere', fontFamily: 'monospace', fontSize: '0.74rem', color: '#8d3a2b' }}>
+              Error: {this.state.error.message}
+            </p>
+          )}
           <button
             type="button"
             onClick={() => {

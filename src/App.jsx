@@ -702,14 +702,20 @@ function AppContent() {
   // If viewing Admin Atelier Dashboard
   if (currentPage === 'admin') {
     return (
-      <Suspense fallback={<div className="min-h-screen bg-[#121212] flex items-center justify-center text-[#c5a880] font-serif">Loading Atelier Portal...</div>}>
-        <AdminPage 
-          onBackToStore={() => {
-            refreshCatalog();
-            navigateTo('home');
-          }} 
-        />
-      </Suspense>
+      <ErrorBoundary
+        title="YASRAF Admin could not be displayed"
+        message="A temporary admin page error occurred. Retry to reopen the dashboard."
+        showErrorDetails
+      >
+        <Suspense fallback={<div className="min-h-screen bg-[#121212] flex items-center justify-center text-[#c5a880] font-serif">Loading Atelier Portal...</div>}>
+          <AdminPage
+            onBackToStore={() => {
+              refreshCatalog();
+              navigateTo('home');
+            }}
+          />
+        </Suspense>
+      </ErrorBoundary>
     );
   }
 

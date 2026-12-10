@@ -71,14 +71,18 @@ export default function ProductEditor({
   const pendingVideoFileRef = useRef(null);
   const [video, setVideo] = useState(() => ({
     path: product?.product_video_path || null,
-    fileName: null,
   }));
   const [videoProgress, setVideoProgress] = useState(null);
-  const updateVideo = (next, selectedFile) => {
-    if (selectedFile !== undefined) pendingVideoFileRef.current = selectedFile;
-    setVideo(next);
+  // Selecting an MP4 must not rerender the entire 1,800-line product editor.
+  // The video picker owns its filename UI; the file is held only in refs.
+  const selectVideoFile = useCallback((file) => {
+    pendingVideoFileRef.current = file;
+  }, []);
+  const removeVideoFile = useCallback(() => {
+    pendingVideoFileRef.current = null;
+    setVideo((current) => ({ ...current, path: null }));
     setIsDirty(true);
-  };
+  }, []);
   const [images, setImages] = useState(() => {
     if (!product) return [];
     if (Array.isArray(product.images) && product.images.length > 0) {
@@ -339,7 +343,7 @@ export default function ProductEditor({
 
   // Back / Cancel handler with Unsaved Changes check
   const handleCancelClick = useCallback(() => {
-    if (isDirty) {
+    if (isDirty || pendingVideoFileRef.current) {
       const confirmDiscard = window.confirm(
         'You have unsaved changes in this dress form. Are you sure you want to discard them and return to the catalog?'
       );
@@ -691,7 +695,7 @@ export default function ProductEditor({
           const selectedFile = pendingVideoFileRef.current;
           videoPath = await uploadProductVideo(selectedFile, setVideoProgress);
           pendingVideoFileRef.current = null;
-          setVideo((current) => ({ ...current, path: videoPath, fileName: null }));
+          setVideo((current) => ({ ...current, path: videoPath }));
         } finally {
           setVideoProgress(null);
         }
@@ -1159,7 +1163,13 @@ export default function ProductEditor({
           </div>
 
           <ErrorBoundary title="Product video controls could not be displayed" message="Your other product edits are still here. Try reloading just the video controls.">
-            <ProductVideoFields value={video} onChange={updateVideo} disabled={isSaving} progress={videoProgress} />
+            <ProductVideoFields
+              path={video.path}
+              onSelectFile={selectVideoFile}
+              onRemove={removeVideoFile}
+              disabled={isSaving}
+              progress={videoProgress}
+            />
           </ErrorBoundary>
 
           {/* Section C: Pricing & Commercials */}

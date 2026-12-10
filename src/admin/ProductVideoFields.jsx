@@ -3,10 +3,11 @@ import { Upload, X } from 'lucide-react';
 import { getProductVideoUrl } from '../services/productVideoService.js';
 import { validateProductVideo } from '../utils/productVideo.js';
 
-export default function ProductVideoFields({ value, onChange, disabled, progress }) {
+export default function ProductVideoFields({ path, onSelectFile, onRemove, disabled, progress }) {
   const [error, setError] = useState('');
   const [preview, setPreview] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [fileName, setFileName] = useState('');
   const selectedFileRef = useRef(null);
 
   useEffect(() => () => {
@@ -23,18 +24,19 @@ export default function ProductVideoFields({ value, onChange, disabled, progress
     if (message) return;
     selectedFileRef.current = file;
     setPreview(null);
-    // File lives in refs, never in React state or the database payload.
-    onChange({ ...value, fileName: file.name }, file);
+    setFileName(file.name);
+    // No ProductEditor state update on file selection: isolates the crash-prone path.
+    onSelectFile(file);
   }
 
   async function showPreview() {
     setError('');
     setLoading(true);
     try {
-      if (value.fileName && selectedFileRef.current) {
+      if (fileName && selectedFileRef.current) {
         setPreview(URL.createObjectURL(selectedFileRef.current));
-      } else if (value.path) {
-        setPreview(await getProductVideoUrl(value.path));
+      } else if (path) {
+        setPreview(await getProductVideoUrl(path));
       } else {
         setError('Select an MP4 to preview.');
       }
@@ -47,9 +49,10 @@ export default function ProductVideoFields({ value, onChange, disabled, progress
 
   function removeVideo() {
     selectedFileRef.current = null;
+    setFileName('');
     setPreview(null);
     setError('');
-    onChange({ ...value, path: null, fileName: null }, null);
+    onRemove();
   }
 
   return (
@@ -64,11 +67,11 @@ export default function ProductVideoFields({ value, onChange, disabled, progress
       <div className="flex flex-wrap items-center gap-3">
         <label className={`inline-flex min-h-10 items-center gap-2 border border-[#1a1814] px-3 py-2 text-xs font-medium ${disabled ? 'opacity-50' : 'cursor-pointer hover:bg-[#faf8f6]'}`}>
           <Upload size={15} aria-hidden="true" />
-          {value.path || value.fileName ? 'Replace MP4' : 'Select MP4'}
+          {path || fileName ? 'Replace MP4' : 'Select MP4'}
           <input className="sr-only" type="file" accept="video/mp4,.mp4"
             disabled={disabled} onChange={chooseVideo} />
         </label>
-        {(value.path || value.fileName) && (
+        {(path || fileName) && (
           <>
             <button type="button" disabled={disabled || loading} onClick={showPreview}
               className="text-xs underline underline-offset-2 disabled:opacity-50">
@@ -81,8 +84,8 @@ export default function ProductVideoFields({ value, onChange, disabled, progress
           </>
         )}
       </div>
-      {value.fileName && <p className="break-all text-xs text-[#2c6e56]">Ready to upload: {value.fileName}</p>}
-      {value.path && !value.fileName && <p className="text-xs text-[#2c6e56]">Saved MP4 available — plays directly on this product page.</p>}
+      {fileName && <p className="break-all text-xs text-[#2c6e56]">Ready to upload: {fileName}</p>}
+      {path && !fileName && <p className="text-xs text-[#2c6e56]">Saved MP4 available — plays directly on this product page.</p>}
       {preview && !disabled && (
         <div className="space-y-2">
           <video src={preview} controls playsInline preload="metadata" className="max-h-64 max-w-full bg-black"
