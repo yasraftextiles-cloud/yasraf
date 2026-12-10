@@ -20,3 +20,9 @@ export function normalizeInstagramPost(value) {
     return null;
   }
 }
+
+/** Instagram owns the player; do not treat a Reel URL as an MP4 source. */
+export function getInstagramEmbedUrl(value) {
+  const url = normalizeInstagramPost(value);
+  return url ? `${url}embed/` : null;
+}
