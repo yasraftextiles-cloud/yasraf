@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { getAdminProducts, checkIsAdmin } from '../services/supabaseService.js';
 import AdminLogin from './AdminLogin.jsx';
@@ -85,46 +85,69 @@ export default function AdminPage({ onBackToStore }) {
   const [isProductsLoading, setIsProductsLoading] = useState(false);
 
   // 1. Initial Auth & Admin Check
-  const verifySession = useCallback(async () => {
-    setIsAuthLoading(true);
+  const authCheckSequence = useRef(0);
+  const verifiedUserId = useRef(null);
+  const verifySession = useCallback(async (showLoading = true) => {
+    const sequence = ++authCheckSequence.current;
+    if (showLoading) setIsAuthLoading(true);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session || !session.user) {
+      const { data: { session }, error } = await supabase.auth.getSession();
+      if (error) throw error;
+      if (sequence !== authCheckSequence.current) return;
+      if (!session?.user) {
+        verifiedUserId.current = null;
+        setUser(null);
+        setIsAdmin(false);
+        return;
+      }
+      const adminVerified = await checkIsAdmin();
+      if (sequence !== authCheckSequence.current) return;
+      verifiedUserId.current = adminVerified ? session.user.id : null;
+      setUser(session.user);
+      setIsAdmin(adminVerified);
+    } catch (err) {
+      if (sequence !== authCheckSequence.current) return;
+      console.warn('Session verification notice:', err);
+      verifiedUserId.current = null;
+      setUser(null);
+      setIsAdmin(false);
+    } finally {
+      if (sequence === authCheckSequence.current) setIsAuthLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let timer;
+    verifySession();
+
+    // Supabase holds an auth lock while dispatching events. Never await a
+    // Supabase call inside this callback (including on window refocus).
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'INITIAL_SESSION') return;
+      clearTimeout(timer);
+      ++authCheckSequence.current;
+      if (event === 'SIGNED_OUT' || !session?.user) {
+        verifiedUserId.current = null;
         setUser(null);
         setIsAdmin(false);
         setIsAuthLoading(false);
         return;
       }
-
-      setUser(session.user);
-      const adminVerified = await checkIsAdmin();
-      setIsAdmin(adminVerified);
-    } catch (err) {
-      console.warn('Session verification notice:', err);
-      setUser(null);
-      setIsAdmin(false);
-    } finally {
-      setIsAuthLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    verifySession();
-
-    // Listen to Auth State Changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-      if (session?.user) {
-        setUser(session.user);
-        const adminVerified = await checkIsAdmin();
-        setIsAdmin(adminVerified);
-      } else {
+      const sameVerifiedAdmin = verifiedUserId.current === session.user.id;
+      if (!sameVerifiedAdmin) {
+        verifiedUserId.current = null;
         setUser(null);
         setIsAdmin(false);
+        setIsAuthLoading(true);
       }
-      setIsAuthLoading(false);
+      // Keep an already verified editor mounted during same-user auth events.
+      // Recheck permissions only after the auth callback has returned.
+      timer = setTimeout(() => { void verifySession(!sameVerifiedAdmin); }, 0);
     });
 
     return () => {
+      clearTimeout(timer);
+      ++authCheckSequence.current;
       subscription?.unsubscribe();
     };
   }, [verifySession]);
@@ -156,8 +179,11 @@ export default function AdminPage({ onBackToStore }) {
     } catch (err) {
       console.warn('Logout error:', err);
     } finally {
+      ++authCheckSequence.current;
+      verifiedUserId.current = null;
       setUser(null);
       setIsAdmin(false);
+      setIsAuthLoading(false);
       setProductView('list');
       setCurrentTab('products');
       setSelectedProduct(null);
