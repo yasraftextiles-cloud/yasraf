@@ -9,7 +9,6 @@ import { supabase } from '../lib/supabase.js';
 import ProductVideoFields from './ProductVideoFields.jsx';
 import { uploadProductVideo } from '../services/productVideoService.js';
 import ErrorBoundary from '../components/ErrorBoundary.jsx';
-import { normalizeInstagramPost } from '../utils/productVideo.js';
 import { variantPricingState, syncBasePrice, variantPriceForSave } from '../utils/variantPricing.js';
 import { getTwoPieceDiscount } from '../utils/packagePricing.js';
 
@@ -73,7 +72,6 @@ export default function ProductEditor({
   const [video, setVideo] = useState(() => ({
     path: product?.product_video_path || null,
     fileName: null,
-    instagram: product?.product_instagram_url || '',
   }));
   const [videoProgress, setVideoProgress] = useState(null);
   const updateVideo = (next, selectedFile) => {
@@ -559,13 +557,6 @@ export default function ProductEditor({
       return;
     }
 
-    const instagramUrl = normalizeInstagramPost(video.instagram);
-    if (video.instagram.trim() && !instagramUrl) {
-      setFormError('Enter a valid public Instagram Reel or video post URL.');
-      scrollWorkspace();
-      return;
-    }
-
     // B. Required & Unique SKU Validations (In-Form duplicates)
     const formSkuErrors = {};
     const seenSkus = new Map();
@@ -706,10 +697,10 @@ export default function ProductEditor({
         }
       }
 
-      if (videoPath !== (product?.product_video_path || null)
-        || instagramUrl !== (product?.product_instagram_url || null)) {
+      if (videoPath !== (product?.product_video_path || null)) {
         payload.product_video_path = videoPath;
-        payload.product_instagram_url = instagramUrl;
+        // Keep existing Instagram metadata for rollback without using it in the storefront.
+        payload.product_instagram_url = product?.product_instagram_url || null;
       }
       const result = await saveProduct(payload);
 

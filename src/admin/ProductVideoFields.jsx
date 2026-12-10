@@ -1,16 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Link2, Upload, X } from 'lucide-react';
+import { Upload, X } from 'lucide-react';
 import { getProductVideoUrl } from '../services/productVideoService.js';
-import { normalizeInstagramPost, validateProductVideo } from '../utils/productVideo.js';
+import { validateProductVideo } from '../utils/productVideo.js';
 
 export default function ProductVideoFields({ value, onChange, disabled, progress }) {
   const [error, setError] = useState('');
   const [preview, setPreview] = useState(null);
   const [loading, setLoading] = useState(false);
   const selectedFileRef = useRef(null);
-  const raw = value.instagram || '';
-  const normalized = normalizeInstagramPost(raw);
-  const invalid = raw.trim() !== '' && !normalized;
 
   useEffect(() => () => {
     if (preview?.startsWith('blob:')) URL.revokeObjectURL(preview);
@@ -100,25 +97,6 @@ export default function ProductVideoFields({ value, onChange, disabled, progress
         </div>
       )}
       {error && <p role="alert" className="text-xs text-[#9b1c1c]">{error}</p>}
-      <div className="border-t border-[#ebe6e0] pt-4">
-        <label className="block min-w-0 space-y-2 text-xs font-medium" htmlFor="product-instagram-video">
-          <span className="flex items-center gap-1.5"><Link2 size={14} aria-hidden="true" /> Instagram Reel link (optional)</span>
-          <input id="product-instagram-video" type="url" value={raw} disabled={disabled}
-            onChange={(event) => onChange({ ...value, instagram: event.target.value })}
-            placeholder="https://www.instagram.com/reel/XXXXXXXX/"
-            aria-invalid={invalid} aria-describedby="instagram-video-help"
-            className="block w-full min-w-0 border border-[#ebe6e0] bg-[#faf8f6] px-3 py-3 text-sm outline-none focus:border-[#c5a880] disabled:opacity-50" />
-        </label>
-        <div id="instagram-video-help" className="mt-2 flex flex-wrap items-center justify-between gap-3">
-          <p className={`text-[11px] ${invalid ? 'text-[#ad3030]' : 'text-[#67615c]'}`}>
-            {invalid ? 'Use a valid Instagram Reel or post URL.' : 'Instagram-only links may open Instagram. Add MP4 above for guaranteed on-page playback.'}
-          </p>
-          {normalized && <a href={normalized} target="_blank" rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-[11px] underline">
-            Open Reel <ArrowUpRight size={13} aria-hidden="true" />
-          </a>}
-        </div>
-      </div>
     </section>
   );
 }
