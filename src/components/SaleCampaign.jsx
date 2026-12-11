@@ -86,7 +86,7 @@ export default function SaleCampaign({ products, enabled, onShopSale, onSelectPr
             <X size={20} />
           </button>
           <p className="mb-3 text-xs font-semibold uppercase tracking-[0.24em] text-[#681e34]">YASRAF Textiles</p>
-          <h2 id="sale-campaign-title" className="text-5xl leading-none" style={{ fontFamily: 'var(--font-family-editorial)' }}>11.11 Sale</h2>
+          <h2 id="sale-campaign-title" className="text-5xl leading-none" style={{ fontFamily: 'var(--font-family-editorial)' }}>12.12 Sale</h2>
           <p className="mt-4">Up to <strong>{discount}% off</strong> selected in-stock styles.</p>
           <a href="/collections/sale" onClick={(event) => follow(event, onShopSale)} className="mt-6 inline-flex min-h-11 items-center bg-[#681e34] px-8 text-xs font-semibold uppercase tracking-widest text-white hover:bg-[#471323]">
             Shop the Sale
@@ -98,7 +98,7 @@ export default function SaleCampaign({ products, enabled, onShopSale, onSelectPr
           <a href={`/products/${getProductSlug(featured)}`} onClick={(event) => follow(event, () => onSelectProduct(featured))} className="group flex min-w-0 flex-1 items-center gap-3 p-2.5">
             <img src={featured.image} alt="" className="h-14 w-11 shrink-0 object-cover" />
             <span className="min-w-0">
-              <span className="block text-[10px] font-semibold uppercase tracking-wide text-[#681e34]">11.11 Sale Pick</span>
+              <span className="block text-[10px] font-semibold uppercase tracking-wide text-[#681e34]">12.12 Sale Pick</span>
               <span className="block truncate text-sm font-semibold group-hover:underline">{featured.title}</span>
               <span className="block text-xs">{discount}% off · Rs. {Number(featured.price).toLocaleString('en-PK')}</span>
             </span>

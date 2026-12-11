@@ -120,7 +120,7 @@ export function getMarkdownPercent(product) {
 
 export function getStorefrontNav(products) {
   return [
-    { label: '11.11 Sale', category: 'sale' },
+    { label: '12.12 Sale', category: 'sale' },
     { label: 'Collections', category: 'all' },
     ...['ready-to-wear', 'luxury-pret', 'festive', 'winter-collection'].map((category) => ({
       category,

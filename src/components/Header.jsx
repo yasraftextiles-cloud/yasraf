@@ -80,7 +80,7 @@ export default function Header({
     <header className={`fixed top-0 left-0 w-full z-50 transition-all duration-300 ${isScrolled ? '-translate-y-[36px] sm:-translate-y-[38px]' : ''}`}>
       {saleActive ? (
         <a href="/collections/sale" onClick={(event) => handleNavClick(event, 'sale')} className="flex h-[36px] items-center justify-center gap-2 bg-[#681e34] text-[11px] font-semibold uppercase tracking-wider text-white sm:h-[38px] sm:text-xs">
-          <span>11.11 Sale ends in</span>
+          <span>12.12 Sale ends in</span>
           <span role="timer" aria-live="off" className="tabular-nums">{countdown}</span>
         </a>
       ) : (
