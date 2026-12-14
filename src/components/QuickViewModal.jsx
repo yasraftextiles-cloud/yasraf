@@ -335,7 +335,7 @@ export default function QuickViewModal({
                 </span>
 
                 <button
-                  onClick={onOpenSizeGuide}
+                  onClick={() => onOpenSizeGuide(product.sizes)}
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',

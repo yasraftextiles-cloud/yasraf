@@ -1,3 +1,5 @@
+import { trackShopEvent } from '../utils/storeEvents.js';
+import ExchangeNote from '../components/ExchangeNote.jsx';
 import React, { useState, useEffect, useRef } from 'react';
 import { 
   ArrowLeft,
@@ -93,6 +95,13 @@ export default function CheckoutPage({
         const q = Math.max(1, parseInt(item?.quantity, 10) || 1);
         return acc + (p * q);
       }, 0);
+
+  const checkoutStarted = useRef(false);
+  useEffect(() => {
+    if (checkoutStarted.current || !itemsToCheckout.length || completedOrder) return;
+    checkoutStarted.current = true;
+    trackShopEvent('begin_checkout', itemsToCheckout);
+  }, [itemsToCheckout, completedOrder]);
 
   const shippingFeePKR = shippingForSubtotal(subtotalPKR, itemsToCheckout.length, shippingConfig);
   
@@ -235,6 +244,9 @@ export default function CheckoutPage({
         } catch {}
       }
 
+      trackShopEvent('purchase', itemsToCheckout, {
+        id: order.rawOrderId || order.orderId, total: Number(order.total), shipping: Number(result.shipping_fee ?? shippingFeePKR)
+      });
       setCompletedOrder(order);
       window.scrollTo({ top: 0, behavior: 'smooth' });
 
@@ -572,7 +584,7 @@ export default function CheckoutPage({
                     <div>
                       <input
                         type="text"
-                        name="fullName"
+                        name="fullName" autoComplete="name"
                         aria-label="Full Name"
                         placeholder="Full Name"
                         value={formData.fullName}
@@ -592,7 +604,7 @@ export default function CheckoutPage({
                     <div>
                       <input
                         type="tel"
-                        name="phone"
+                        name="phone" autoComplete="tel"
                         aria-label="Mobile / WhatsApp"
                         placeholder="Mobile / WhatsApp"
                         value={formData.phone}
@@ -612,7 +624,7 @@ export default function CheckoutPage({
                     <div>
                       <input
                         type="text"
-                        name="address"
+                        name="address" autoComplete="street-address"
                         aria-label="Delivery Address"
                         placeholder="House / Apartment #, Street, Phase / Block, Area"
                         value={formData.address}
@@ -632,7 +644,7 @@ export default function CheckoutPage({
                     <div>
                       <input
                         type="text"
-                        name="city"
+                        name="city" autoComplete="address-level2"
                         aria-label="City"
                         placeholder="City"
                         value={formData.city}
@@ -808,6 +820,7 @@ export default function CheckoutPage({
                       </div>
                     </div>
 
+                    <div className="mt-4"><ExchangeNote /></div>
                     {/* Confirm Order Button with Polished Hover & Arrow Motion */}
                     <button
                       type="submit"

@@ -1,10 +1,20 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, Ruler } from 'lucide-react';
 
-export default function SizeGuideModal({ isOpen, onClose }) {
+export default function SizeGuideModal({ isOpen, onClose, sizes = ['S', 'M', 'L'] }) {
   const [activeTab, setActiveTab] = useState('women-shirts');
   const [unit, setUnit] = useState('inches'); // 'inches' | 'cm'
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const close = event => {
+      if (event.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', close);
+    return () => document.removeEventListener('keydown', close);
+  }, [isOpen, onClose]);
+
+  const listed = row => sizes.some(size => String(size).toUpperCase() === row.size);
   if (!isOpen) return null;
 
   const dataWomenShirts = [
@@ -32,14 +42,14 @@ export default function SizeGuideModal({ isOpen, onClose }) {
           backgroundColor: '#ffffff',
           boxShadow: 'var(--shadow-lg)',
           position: 'relative',
-          padding: '2.2rem 2rem',
+          padding: '2.2rem clamp(0.75rem, 4vw, 2rem)',
           maxHeight: '90vh',
           overflowY: 'auto'
         }}
         onClick={(e) => e.stopPropagation()}
       >
         <button
-          onClick={onClose}
+          aria-label="Close size guide" onClick={onClose}
           style={{
             position: 'absolute',
             top: '1.2rem',
@@ -64,6 +74,9 @@ export default function SizeGuideModal({ isOpen, onClose }) {
           Find Your Perfect Fit
         </h3>
 
+        <p className="mb-4 text-xs leading-5 text-neutral-600">
+          Compare with a well-fitting outfit. For chest circumference, measure across the shirt just below the sleeves and double the width. Fit varies by cut.
+        </p>
         {/* Tab & Unit Selector */}
         <div style={{
           display: 'flex',
@@ -161,7 +174,7 @@ export default function SizeGuideModal({ isOpen, onClose }) {
               </tr>
             </thead>
             <tbody>
-              {activeTab === 'women-shirts' && dataWomenShirts.map((row, i) => (
+              {activeTab === 'women-shirts' && dataWomenShirts.filter(listed).map((row, i) => (
                 <tr key={i} style={{ borderBottom: '1px solid #f2eee8', backgroundColor: i % 2 === 0 ? '#fff' : '#fcfbf9' }}>
                   <td style={{ padding: '0.7rem 1rem', fontWeight: 700 }}>{row.size}</td>
                   <td style={{ padding: '0.7rem 1rem' }}>{unit === 'inches' ? `${row.chest.in}"` : `${row.chest.cm} cm`}</td>
@@ -172,7 +185,7 @@ export default function SizeGuideModal({ isOpen, onClose }) {
                 </tr>
               ))}
 
-              {activeTab === 'women-pants' && dataWomenPants.map((row, i) => (
+              {activeTab === 'women-pants' && dataWomenPants.filter(listed).map((row, i) => (
                 <tr key={i} style={{ borderBottom: '1px solid #f2eee8', backgroundColor: i % 2 === 0 ? '#fff' : '#fcfbf9' }}>
                   <td style={{ padding: '0.7rem 1rem', fontWeight: 700 }}>{row.size}</td>
                   <td style={{ padding: '0.7rem 1rem' }}>{unit === 'inches' ? `${row.waist.in}"` : `${row.waist.cm} cm`}</td>

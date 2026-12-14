@@ -16,9 +16,17 @@ export function getPublicFabric(value) {
   return fabric.toLowerCase() === LEGACY_FABRIC ? '' : fabric;
 }
 
-export function getPublicProductFacts(product = {}) {
+export function getPublicProductFacts(product = {}, code = product.package_mode) {
   const fabric = getPublicFabric(product.fabric);
-  const includes = plainText(product.includes);
+  let includes = plainText(product.includes);
+  if (code === '2pc' || code === '3pc') {
+    const parts = includes.split(/\b([23]pc)\s*:\s*/i);
+    if (parts.length > 1) {
+      const index = parts.findIndex((text, i) => i % 2 && text.toLowerCase() === code);
+      includes = index < 0 ? '' : parts[index + 1].trim();
+    }
+    if (code === '2pc') includes = 'Shirt and trousers only. Dupatta not included.';
+  }
   const rawCare = plainText(product.careInstructions || product.care_instructions);
   const care = rawCare.toLowerCase() === 'dry clean recommended to preserve hand-embellished threadwork.'
     ? 'Dry clean recommended.' : rawCare;

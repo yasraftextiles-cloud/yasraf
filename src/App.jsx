@@ -1,3 +1,4 @@
+import { trackShopEvent } from './utils/storeEvents.js';
 import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
 import './App.css';
 import { PRODUCTS as DEFAULT_PRODUCTS } from './data/products';
@@ -130,7 +131,7 @@ function AppContent() {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isWishlistOpen, setIsWishlistOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
+  const [guideSizes, setGuideSizes] = useState(null);
   const [isTrackOrderOpen, setIsTrackOrderOpen] = useState(false);
   const [isImageManagerOpen, setIsImageManagerOpen] = useState(false);
   const [quickViewProduct, setQuickViewProduct] = useState(null);
@@ -302,6 +303,7 @@ function AppContent() {
       }
 
       persistCart(nextCart);
+      trackShopEvent('add_to_cart', [{ ...resolvedProduct, quantity: addedQuantity }]);
       showToast(`Added "${productToAdd.title}" to bag!`);
       return nextCart;
     });
@@ -789,7 +791,7 @@ function AppContent() {
               onBuyNow={handleBuyNow}
               onBackToHome={() => navigateTo('home')}
               onSelectProduct={(prod) => navigateTo('product', prod)}
-              onOpenSizeGuide={() => setIsSizeGuideOpen(true)}
+              onOpenSizeGuide={(sizes) => setGuideSizes(sizes || ['S', 'M', 'L'])}
               isWishlisted={selectedProduct ? wishlistIds.includes(selectedProduct.id) : false}
               onToggleWishlist={handleToggleWishlist}
               onOpenCart={() => setIsCartOpen(true)}
@@ -987,7 +989,7 @@ function AppContent() {
       <Footer
         navItems={[...navItems, ...getShoppingNav(products)]}
         onOpenTrackOrder={() => setIsTrackOrderOpen(true)}
-        onOpenSizeGuide={() => setIsSizeGuideOpen(true)}
+        onOpenSizeGuide={(sizes) => setGuideSizes(sizes || ['S', 'M', 'L'])}
         onSelectCategory={(cat) => navigateTo('collections', cat)}
         onNavigatePage={(page, param) => navigateTo(page, param)}
         onNavigateHome={() => navigateTo('home')}
@@ -1017,7 +1019,7 @@ function AppContent() {
             onClose={() => setQuickViewProduct(null)}
             currency={currency}
             onAddToCart={handleAddToCart}
-            onOpenSizeGuide={() => setIsSizeGuideOpen(true)}
+            onOpenSizeGuide={(sizes) => setGuideSizes(sizes || ['S', 'M', 'L'])}
             isWishlisted={quickViewProduct ? wishlistIds.includes(quickViewProduct.id) : false}
             onToggleWishlist={handleToggleWishlist}
             onDirectBuyNow={(prod) => {
@@ -1032,10 +1034,10 @@ function AppContent() {
           />
         )}
 
-        {isSizeGuideOpen && (
+        {guideSizes && (
           <SizeGuideModal
-            isOpen={isSizeGuideOpen}
-            onClose={() => setIsSizeGuideOpen(false)}
+            isOpen sizes={guideSizes}
+            onClose={() => setGuideSizes(null)}
           />
         )}
 

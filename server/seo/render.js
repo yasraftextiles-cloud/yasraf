@@ -86,7 +86,7 @@ export function sanitizeEditorialHtml(rawHtml) {
 }
 
 function renderProduct(product, selection = getProductSelection(product)) {
-  const facts = getPublicProductFacts(product);
+  const facts = getPublicProductFacts(product, selection.packageCode);
   const images = getProductImages(product);
   const categoryInfo = getCollectionSeoData(product.category || 'all');
   const displayPrice = getPackagePrice(product,selection.variant,selection.packageCode) ?? getDefaultDisplayPrice(product);

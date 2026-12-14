@@ -1,3 +1,5 @@
+import { trackShopEvent } from '../utils/storeEvents.js';
+import ExchangeNote from '../components/ExchangeNote.jsx';
 import React, { useState, useEffect } from 'react';
 import { 
   Heart, ShoppingBag, Ruler, Check, ChevronDown, 
@@ -31,7 +33,7 @@ export default function ProductDetailPage({
   onOpenCart
 }) {
   const curr = CURRENCIES[currency] || CURRENCIES.PKR;
-  const { freeShippingThreshold } = useShippingConfig();
+  const { freeShippingThreshold, standardShippingFee } = useShippingConfig();
   const [selectedImage, setSelectedImage] = useState(0);
   const initialSelection = getProductSelection(product || {}, window.location.search);
   const [selectedSize, setSelectedSize] = useState(initialSelection.variant?.size || product?.sizes?.[0] || 'M');
@@ -70,6 +72,14 @@ export default function ProductDetailPage({
     setValidationError(null);
   };
 
+  const viewed = React.useRef(null);
+  useEffect(() => {
+    const price = getPackagePrice(product || {}, matchedVariant, packageCode);
+    if (!product?.id || !price || viewed.current === product.id) return;
+    viewed.current = product.id;
+    trackShopEvent('view_item', [{ ...product, variantId: matchedVariant?.id, price, packageCode, selectedSize, quantity: 1 }]);
+  }, [product, matchedVariant, packageCode, selectedSize]);
+
   if (!product) return null;
 
   const images = product.gallery && product.gallery.length > 0
@@ -84,7 +94,7 @@ export default function ProductDetailPage({
     ? Math.round(product.originalPrice * curr.rate).toLocaleString() : null;
   const discountPercent = convertedOriginal
     ? Math.round(((product.originalPrice - displayPrice) / product.originalPrice) * 100) : 0;
-  const facts = getPublicProductFacts(product);
+  const facts = getPublicProductFacts(product, packageCode);
   const guideLinks = getProductGuideLinks(product);
   const productSku = (matchedVariant?.sku || product.sku)?.trim() || null;
 
@@ -316,7 +326,9 @@ export default function ProductDetailPage({
               </div>
 
               <p className="text-[11px] text-[#8c867f] tracking-wide">
-                Taxes included. Complimentary shipping on orders of Rs. {freeShippingThreshold.toLocaleString('en-PK')} or more.
+                Taxes included. {standardShippingFee && freeShippingThreshold ? (
+                  <>Delivery Rs. {standardShippingFee.toLocaleString('en-PK')} · Free on orders of Rs. {freeShippingThreshold.toLocaleString('en-PK')}+</>
+                ) : 'Free delivery.'}
               </p>
               {getPackageMode(product) === 'standard' && hasMultiplePackageOptions(product) && (
                 <p className="text-[11.5px] leading-relaxed text-[#67615c] mt-2">
@@ -337,6 +349,7 @@ export default function ProductDetailPage({
               </span>
             </div>
 
+            <ExchangeNote />
             {/* Color Option Selector */}
             {product.colors && product.colors.length > 0 && (
               <div>
@@ -370,7 +383,7 @@ export default function ProductDetailPage({
                 <span>Select Size: <strong className="text-[#1a1814]">{selectedSize}</strong></span>
                 {onOpenSizeGuide && (
                   <button 
-                    onClick={onOpenSizeGuide}
+                    onClick={() => onOpenSizeGuide(product.sizes)}
                     className="flex items-center gap-1 text-[11px] underline underline-offset-2 hover:text-[#1a1814] transition-colors cursor-pointer"
                   >
                     <Ruler size={13} /> Size Guide

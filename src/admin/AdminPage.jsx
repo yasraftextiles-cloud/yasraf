@@ -264,7 +264,7 @@ export default function AdminPage({ onBackToStore }) {
                 }}
               />
             </ErrorBoundary>
-          )>
+          )}
         </>
       )}
 
