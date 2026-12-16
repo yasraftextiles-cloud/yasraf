@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { getStoreSettings, updateStoreSetting } from '../services/supabaseService.js';
 import { BRAND_CONFIG } from '../data/brandConfig.js';
+import { DELIVERY_TIMELINE, deliveryTimeSchema } from '../utils/shippingConfig.js';
 import { notifyShippingConfigChanged } from '../context/ShippingConfigContext.jsx';
 
 export default function StoreSettingsTab() {
@@ -12,9 +13,9 @@ export default function StoreSettingsTab() {
   const [whatsappDisplay, setWhatsappDisplay] = useState(BRAND_CONFIG.whatsappDisplay);
   const [shippingFee, setShippingFee] = useState(BRAND_CONFIG.standardShippingFee);
   const [freeShippingThreshold, setFreeShippingThreshold] = useState(BRAND_CONFIG.freeShippingThreshold);
-  const [deliveryTimeline, setDeliveryTimeline] = useState('2 - 4 Working Days (via TCS / Leopards Express)');
-  const [shippingText, setShippingText] = useState('Complimentary nationwide shipping on orders of Rs. ' + BRAND_CONFIG.freeShippingThreshold.toLocaleString('en-PK') + ' or more. Delivered securely in 2–4 working days via TCS or Leopards.');
-  const [returnPolicyText, setReturnPolicyText] = useState('7-Day Exchange Window: Unwashed and unworn articles with original tags can be exchanged via our WhatsApp concierge.');
+  const [deliveryTimeline, setDeliveryTimeline] = useState(DELIVERY_TIMELINE);
+  const [shippingText, setShippingText] = useState('Complimentary nationwide shipping on orders of Rs. ' + BRAND_CONFIG.freeShippingThreshold.toLocaleString('en-PK') + ' or more. ' + DELIVERY_TIMELINE + '.');
+  const [returnPolicyText, setReturnPolicyText] = useState('Request an exchange via WhatsApp within 7 days of delivery. The dress must be unworn and unwashed, with original tags and packaging. You pay the courier to send it back. YASRAF covers delivery of the replacement. No cash refunds.');
 
   // Status state
   const [isLoading, setIsLoading] = useState(false);
@@ -61,7 +62,7 @@ export default function StoreSettingsTab() {
       await updateStoreSetting('shipping_config', {
         standard_fee: Number(shippingFee),
         free_shipping_threshold: Number(freeShippingThreshold),
-        delivery_timeline: deliveryTimeline,
+        delivery_timeline: deliveryTimeline.trim(),
         supported_provinces: [
           'Punjab', 'Sindh', 'Khyber Pakhtunkhwa', 'Balochistan',
           'Islamabad Capital Territory', 'Azad Jammu & Kashmir', 'Gilgit-Baltistan'
@@ -233,10 +234,17 @@ export default function StoreSettingsTab() {
             <input
               type="text"
               required
+              aria-label="Delivery timeline"
+              aria-describedby="delivery-schema-note"
               value={deliveryTimeline}
               onChange={(e) => setDeliveryTimeline(e.target.value)}
               className="min-w-0 w-full px-3.5 py-2.5 text-[13px] border border-[#ebe6e0] bg-[#faf8f6] focus:bg-white focus:outline-none focus:border-[#c5a880] focus:ring-1 focus:ring-[#c5a880]/30 transition-all"
             />
+            <p id="delivery-schema-note" className="mt-1 text-xs text-[#67615c]">
+              {deliveryTimeSchema(deliveryTimeline)
+                ? 'Google can read the dispatch and courier times separately.'
+                : 'To show delivery times on Google, use this format with your own day ranges. ' + DELIVERY_TIMELINE + '.'}
+            </p>
           </div>
 
           <div>

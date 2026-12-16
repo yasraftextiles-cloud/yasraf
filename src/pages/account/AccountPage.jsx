@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useShippingConfig } from '../../context/ShippingConfigContext.jsx';
 import { useAuth } from '../../context/AuthContext';
 import { getCustomerOrders } from '../../services/customerService';
 import { 
@@ -42,6 +43,7 @@ export default function AccountPage({
     makeAddressDefault,
     refreshUserData 
   } = useAuth();
+  const { deliveryTimeline } = useShippingConfig();
 
   const [activeTab, setActiveTab] = useState(initialTab);
   const [orders, setOrders] = useState([]);
@@ -572,7 +574,7 @@ export default function AccountPage({
                               </span>
                             ) : (
                               <span className="text-xs text-[#8c867f]">
-                                Delivery: {order.estimated_delivery || '2 - 4 Working Days'}
+                                Delivery: {order.estimated_delivery || deliveryTimeline}
                               </span>
                             )}
                             <div className="order-actions">

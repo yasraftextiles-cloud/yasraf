@@ -13,6 +13,7 @@ import {
 import { CURRENCIES } from '../data/products';
 import { BRAND_CONFIG } from '../data/brandConfig';
 import { WhatsAppIcon } from './SocialIcons';
+import { EXCHANGE_COURIER } from '../data/seoContent.js';
 import { useShippingConfig } from '../context/ShippingConfigContext.jsx';
 import { findCatalogVariant } from '../utils/variantPricing.js';
 import { getPackageMode, getPackagePrice, isDiscountedPackage, resolvePackageCode } from '../utils/packagePricing.js';
@@ -37,7 +38,7 @@ export default function QuickViewModal({
   const [selectedPackage, setSelectedPackage] = useState(resolvePackageCode(product || {}));
   const [quantity, setQuantity] = useState(1);
   const [addedSuccess, setAddedSuccess] = useState(false);
-  const { freeShippingThreshold } = useShippingConfig();
+  const { freeShippingThreshold, deliveryTimeline } = useShippingConfig();
 
   useEffect(() => {
     if (product) {
@@ -543,11 +544,11 @@ export default function QuickViewModal({
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                 <Truck size={15} style={{ color: '#c5a880', flexShrink: 0 }} />
-                <span><strong>Nationwide Delivery:</strong> Delivery across Pakistan (Free on orders of Rs. {freeShippingThreshold.toLocaleString('en-PK')} or more)</span>
+                <span>{deliveryTimeline}. Free delivery on orders of Rs. {freeShippingThreshold.toLocaleString('en-PK')} or more.</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                 <RefreshCw size={15} style={{ color: '#c5a880', flexShrink: 0 }} />
-                <span><strong>Hassle-Free Exchange:</strong> 7-day policy for unworn items with original tags.</span>
+                <span><a href="/shipping" className="underline">7-day exchange</a> for unworn items with original tags. {EXCHANGE_COURIER} No cash refunds.</span>
               </div>
             </div>
           </div>
