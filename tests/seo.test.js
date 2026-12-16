@@ -281,3 +281,42 @@ test('admin regular price changes inherited variant prices but not explicit over
   assert.equal(getDefaultDisplayPrice(product), 2699);
   assert.equal(getPublicProductFacts(product).includes, '');
 });
+
+test('package-specific listings keep the selected price, fabric and items consistent across the feed and HTML', async () => {
+  const variant = { id: 'green-s', size: 'S', color: 'Green', stock: 1, price: 2699 };
+  const dual = { ...product, package_mode: 'both', variants: [variant],
+    title: 'Garden Dress – 2PC / 3PC', description: 'A floral shirt with matching trousers. The 3-piece set adds a printed dupatta.',
+    details: ['Floral print', 'Chiffon dupatta'] };
+  const [two, three] = productFeedEntries([dual]);
+  assert.match(two.title, /2PC Stitched Slub Silk Suit/);
+  assert.match(two.description, /Dupatta not included\. A floral shirt/);
+  assert.doesNotMatch(two.description, /3-piece|printed dupatta/);
+  assert.equal(two.price, '2499.00 PKR');
+  assert.match(three.description, /printed dupatta/);
+  assert.deepEqual(getPublicProductFacts(dual, '2pc').details, ['Floral print']);
+  const handler = makeSeoPageHandler({ template, api: { ...api, findProduct: async () => dual,
+    listStyleLinks: async () => [dual, { ...dual, slug: 'garden-blue', title: 'Garden Blue' }] } });
+  const res = await handler(new Request(two.link));
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  assert.match(html, /name="description" content="Garden Dress 2PC Slub Silk suit in Green for Rs\. 2,499\. Stitched shirt and trousers only/);
+  assert.ok(html.includes('rel="canonical" href="https://yasraftextiles.com/products/garden-dress"'));
+  assert.match(html, /href="\/products\/garden-blue"/);
+  assert.match(html, /alt="Garden Dress stitched Slub Silk suit in Green"/);
+  assert.doesNotMatch(html.split('<body>')[1], /3-piece set adds|Chiffon dupatta/);
+  assert.doesNotMatch(getPublicProductFacts({ ...dual, description: '3-piece green suit with dupatta.' }, '2pc').description, /3-piece|dupatta/);
+});
+
+test('Pakistan offers disclose the configured shipping threshold and exchange-only policy', () => {
+  const config = { standard_fee: 200, free_shipping_threshold: 10000 };
+  const offer = price => getProductJsonLd({ ...product, package_mode: '3pc', price },
+    { variant: { id: 'v', size: 'S', color: 'Green', price }, packageCode: '3pc' }, config).offers;
+  const { shippingDetails, hasMerchantReturnPolicy: policy } = offer(9999);
+  assert.equal(shippingDetails.shippingDestination.addressCountry, 'PK');
+  assert.equal(shippingDetails.shippingRate.currency, 'PKR');
+  assert.equal(shippingDetails.shippingRate.value, 200);
+  assert.equal(offer(10000).shippingDetails.shippingRate.value, 0);
+  assert.equal(policy.merchantReturnDays, 7);
+  assert.equal(policy.refundType, 'https://schema.org/ExchangeRefund');
+  assert.equal(policy.merchantReturnLink, 'https://yasraftextiles.com/shipping');
+});

@@ -85,9 +85,13 @@ export function makeSeoPageHandler({ template, builtConfig, api: injectedApi } =
       if (['product', 'collections', 'blog', 'blog-post'].includes(route.page)) {
         const api = injectedApi || createPublicData(resolvePublicConfig(process.env, builtConfig));
         if (route.page === 'product') {
-          const product = await api.findProduct(route.slug);
+          const [product, shippingConfig, products] = await Promise.all([
+            api.findProduct(route.slug),
+            Promise.resolve().then(() => api.getShippingConfig()).catch(() => normalizeShippingConfig()),
+            Promise.resolve().then(() => api.listStyleLinks()).catch(() => [])
+          ]);
           if (!product) state = { page: '404' };
-          else state = { page: 'product', product, selection: getProductSelection(product, new URL(req.url).search) };
+          else state = { page: 'product', product, products, shippingConfig, selection: getProductSelection(product, new URL(req.url).search) };
         } else if (route.page === 'blog-post') {
           const blogPost = await api.findPost(route.slug);
           state = blogPost ? { page: 'blog-post', blogPost } : { page: '404' };

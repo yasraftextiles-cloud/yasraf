@@ -1,5 +1,5 @@
 import { collectionHasIndexableInventory, getCategoryLabel, getShoppingNav, matchesCategory } from '../data/categories.js';
-import { getPublicProductFacts, plainText } from './publicProductFacts.js';
+import { designName, getPublicFabric, getPublicProductFacts, plainText } from './publicProductFacts.js';
 import { getDefaultDisplayPrice } from './variantPricing.js';
 import { getPackageMode } from './packagePricing.js';
 
@@ -99,6 +99,7 @@ export function getCollectionBuyerGuide(category, products = []) {
 }
 
 const PRODUCT_SPECIFIC_GUIDES = {
+  'ivory-roselle-3-piece-embroidered-suit': journal('ivory-roselle-embroidered-khaddar-silk-winter-styling', 'How to style Ivory Roselle'),
   'silver-sage': SAGE, 'ruby-royale': RUBY, 'lavender-clat': SLUB, aylin: WINTER
 };
 
@@ -117,17 +118,38 @@ export function getProductGuideLinks(product = {}) {
   else if (/\bslub\b/.test(fabric)) links.push(SLUB);
   else if (/\bsilk\b/.test(fabric)) links.push(SILK_CARE);
   if (/kotrai|katrai|khaddar/.test(fabric) || product.category === 'winter-collection') links.push(WINTER);
-  if (/[23]\s*(?:pc|[- ]?piece)|(?:two|three)[ -]piece/i.test(title + ' ' + facts.includes + ' ' + facts.description)) links.push(TWO_THREE);
+  if (hasMultiplePackageOptions(product) || /[23]\s*(?:pc|[- ]?piece)|(?:two|three)[ -]piece/i.test(title + ' ' + facts.includes + ' ' + facts.description)) links.push(TWO_THREE);
   return links.filter(Boolean).filter((item, index, all) => all.findIndex(other => other.href === item.href) === index).slice(0, 3);
+}
+
+// Neighbours in the same fabric first, then similar categories. Rotate
+// around the current style so the same four newest items do not monopolize links.
+export function getRelatedStyles(product, catalogue = []) {
+  const family = item => getPublicFabric(item.fabric).toLowerCase().replace(/^(pure|premium) /, '').replace(/^katrai$/, 'kotrai');
+  const key = item => [item.category, family(item), item.slug].join('|');
+  const pool = catalogue.filter(p => p.slug && p.is_published !== false && p.isPublished !== false && p.slug !== product.slug);
+  const sorted = [...pool, product].sort((a, b) => key(a).localeCompare(key(b), 'en'));
+  const pivot = sorted.indexOf(product);
+  const rotated = [...sorted.slice(pivot + 1), ...sorted.slice(0, pivot)];
+  const score = p => (family(product) && family(p) === family(product) ? 2 : 0) +
+    (p.category && p.category === product.category ? 1 : 0);
+  // Keep the next style in catalogue order reachable even for a rare fabric.
+  const neighbour = rotated[0];
+  const ranked = rotated.sort((a, b) => score(b) - score(a));
+  const best = ranked.slice(0, 3);
+  if (ranked.length <= 4 || best.includes(neighbour)) return ranked.slice(0, 4);
+  return [...best, neighbour];
 }
 
 export function getProductSearchTitle(product = {}) {
   const facts = getPublicProductFacts(product);
   const rawTitle = plainText(product.title);
-  const name = rawTitle.replace(/\s*[–—-]\s*(?:2\s*pc\s*\/\s*3\s*pc|[23]\s*[- ]?\s*piece(?:\s+embroidered)?\s+suit)$/i, '').trim() || rawTitle;
+  const name = designName(product).replace(/\s+embroidered suit$/i, '');
   const text = rawTitle + ' ' + facts.includes + ' ' + facts.description;
   let pieces = '';
   if (hasMultiplePackageOptions(product)) pieces = '2PC/3PC';
+  else if (getPackageMode(product) === '3pc') pieces = '3-Piece';
+  else if (getPackageMode(product) === '2pc') pieces = '2-Piece';
   else if (/\b(?:3\s*[- ]?\s*piece|3pc|three[ -]piece)\b/i.test(text)) pieces = '3-Piece';
   else if (/\b(?:2\s*[- ]?\s*piece|2pc|two[ -]piece)\b/i.test(text)) pieces = '2-Piece';
   const fabric = facts.fabric.replace(/^(?:premium(?:\s+shiny)?|luxury|pure)\s+/i, '').trim();

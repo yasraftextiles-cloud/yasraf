@@ -93,6 +93,10 @@ export function createPublicData(config, { fetchImpl = globalThis.fetch } = {}) 
     .eq('status', 'published');
 
   return {
+    async listStyleLinks() {
+      return readAll(() => client.from('products').select('slug,title,category,fabric')
+        .eq('is_published', true).order('slug', { ascending: true }));
+    },
     async listProducts() {
       const rows = await readAll(() => products().order('created_at', { ascending: false })
         .order('id', { ascending: true }));

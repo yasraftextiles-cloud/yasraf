@@ -16,8 +16,8 @@ import { findCatalogVariant } from '../utils/variantPricing.js';
 import { getPackageMode, getPackagePrice, getProductSelection, isDiscountedPackage, packageContents, productSelectionQuery, resolvePackageCode } from '../utils/packagePricing.js';
 import PackageSelector from '../components/PackageSelector.jsx';
 import { updateDocumentSeo } from '../utils/seo.js';
-import { getPublicProductFacts } from '../utils/publicProductFacts.js';
-import { getProductGuideLinks, hasMultiplePackageOptions, PACKAGE_PRICE_NOTICE } from '../utils/catalogDiscovery.js';
+import { getPublicProductFacts, productImageAlt } from '../utils/publicProductFacts.js';
+import { getRelatedStyles, getProductGuideLinks, hasMultiplePackageOptions, PACKAGE_PRICE_NOTICE } from '../utils/catalogDiscovery.js';
 
 export default function ProductDetailPage({
   product,
@@ -68,7 +68,7 @@ export default function ProductDetailPage({
     const url = new URL(window.location.href);
     url.search = productSelectionQuery(variant, code);
     window.history.replaceState(window.history.state, '', url);
-    updateDocumentSeo({ page: 'product', product, selection: { variant, packageCode: code } });
+    updateDocumentSeo({ page: 'product', product, shippingConfig: { freeShippingThreshold, standardShippingFee }, selection: { variant, packageCode: code } });
     setValidationError(null);
   };
 
@@ -170,9 +170,7 @@ export default function ProductDetailPage({
     }
   };
 
-  const relatedProducts = allProducts
-    .filter((p) => p.id !== product.id)
-    .slice(0, 4);
+  const relatedProducts = getRelatedStyles(product, allProducts);
 
   return (
     <div className="w-full bg-[#ffffff] min-h-screen text-[#1a1814] pt-24 sm:pt-28 pb-20">
@@ -238,6 +236,8 @@ export default function ProductDetailPage({
                 {images.map((img, idx) => (
                   <button
                     key={idx}
+                    aria-label={`Show photo ${idx + 1} of ${images.length}`}
+                    aria-pressed={selectedImage === idx}
                     onClick={() => setSelectedImage(idx)}
                     className={`relative w-16 md:w-20 aspect-[2/3] shrink-0 overflow-hidden bg-[#ebe6e0] transition-all cursor-pointer border ${
                       selectedImage === idx 
@@ -247,7 +247,7 @@ export default function ProductDetailPage({
                   >
                     <img 
                       src={img} 
-                      alt={`${product.title} — Detail View ${idx + 1}`}
+                      alt={productImageAlt(product, idx)}
                       className="w-full h-full object-cover object-[center_18%]"
                       loading="lazy"
                     />
@@ -261,7 +261,7 @@ export default function ProductDetailPage({
               <div className="w-full aspect-[2/3] relative overflow-hidden">
                 <img 
                   src={images[selectedImage] || product.image} 
-                  alt={`${product.title} — Luxury Women's Clothing Pakistan | YASRAF Textiles`}
+                  alt={productImageAlt(product, selectedImage)}
                   className="w-full h-full object-cover object-[center_18%] transition-transform duration-700 ease-out group-hover:scale-105"
                   fetchPriority="high"
                 />
@@ -575,14 +575,8 @@ export default function ProductDetailPage({
               className="text-[28px] sm:text-[34px] lg:text-[38px] text-[#67615c] font-light tracking-tight mb-2"
               style={{ fontFamily: 'var(--font-family-editorial)' }}
             >
-              Pairs Well With
+              Similar Suits
             </h2>
-            <span 
-              className="text-[11px] uppercase tracking-[0.2em] font-medium text-[#8c867f]"
-              style={{ fontFamily: 'var(--font-family-primary)' }}
-            >
-              CURATED ENSEMBLES & ACCESSORIES
-            </span>
           </div>
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-3.5">

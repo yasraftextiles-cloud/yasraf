@@ -2,7 +2,8 @@
 import { BRAND_CONFIG } from '../data/brandConfig.js';
 import { getCategoryLabel } from '../data/categories.js';
 import { BRAND_SUMMARY, getSiteFaqs } from '../data/seoContent.js';
-import { getPublicProductFacts, plainText } from './publicProductFacts.js';
+import { getPublicProductFacts, plainText, designName } from './publicProductFacts.js';
+import { normalizeShippingConfig, shippingForSubtotal } from './shippingConfig.js';
 import { getDefaultDisplayPrice } from './variantPricing.js';
 import { getProductSearchTitle } from './catalogDiscovery.js';
 import { getPackageMode, getPackagePrice, getPackageOptions, getProductSelection, packageContents, packageDescription, packageGroupId, packageOfferId, packageLabel, packageProductName, productSelectionQuery } from './packagePricing.js';
@@ -192,7 +193,30 @@ function positivePrice(value) {
   return value !== null && value !== '' && Number.isFinite(Number(value)) && Number(value) > 0;
 }
 
-export function getProductJsonLd(product, selection = null) {
+function offerPolicies(price, shippingConfig) {
+  const shipping = normalizeShippingConfig(shippingConfig);
+  const rate = shippingForSubtotal(price, 1, shipping);
+  return {
+    shippingDetails: {
+      '@type': 'OfferShippingDetails',
+      shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'PK' },
+      shippingRate: { '@type': 'MonetaryAmount', currency: 'PKR', value: rate },
+      shippingSettingsLink: PRODUCTION_DOMAIN + '/shipping',
+      description: 'Free delivery in Pakistan on orders of Rs. ' + shipping.freeShippingThreshold.toLocaleString('en-PK') + ' or more.'
+    },
+    hasMerchantReturnPolicy: {
+      '@type': 'MerchantReturnPolicy',
+      applicableCountry: 'PK',
+      returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+      merchantReturnDays: 7,
+      refundType: 'https://schema.org/ExchangeRefund',
+      description: 'Exchange only within 7 days of delivery. No cash refunds.',
+      merchantReturnLink: PRODUCTION_DOMAIN + '/shipping'
+    }
+  };
+}
+
+export function getProductJsonLd(product, selection = null, shippingConfig) {
   if (!product) return null;
   const canonical = PRODUCTION_DOMAIN + '/products/' + getProductSlug(product);
   const facts = getPublicProductFacts(product);
@@ -230,6 +254,7 @@ export function getProductJsonLd(product, selection = null) {
       url,
       priceCurrency: 'PKR',
       price,
+      ...offerPolicies(price, shippingConfig),
       itemCondition: 'https://schema.org/NewCondition',
       seller: { '@type': 'Organization', '@id': PRODUCTION_DOMAIN + '/#organization', name: 'YASRAF Textiles' }
     };
@@ -244,16 +269,16 @@ export function getProductJsonLd(product, selection = null) {
 
 // A package is a distinct garment set, not another size or color. Each
 // package has its own group of actual size/color variants and exact URL.
-export function getProductVariantGroups(product, selection = getProductSelection(product)) {
+export function getProductVariantGroups(product, selection = getProductSelection(product), shippingConfig) {
   const canonical = PRODUCTION_DOMAIN + '/products/' + getProductSlug(product);
   const facts = getPublicProductFacts(product);
   const variants = (product.variants || product.product_variants || []).filter(v => v.id && v.size && v.color);
-  if (getPackageMode(product) === 'standard' || !variants.length) return [getProductJsonLd(product)];
+  if (getPackageMode(product) === 'standard' || !variants.length) return [getProductJsonLd(product, null, shippingConfig)];
   const options = getPackageOptions(product,selection.variant).map(o=>o.code);
   const codes = [selection.packageCode, ...options.filter(c=>c!==selection.packageCode)].filter(Boolean);
   return codes.map(code => {
     const rows = variants.filter(v => positivePrice(getPackagePrice(product,v,code)));
-    const hasVariant = rows.map(v => getProductJsonLd(product,{variant:v,packageCode:code}));
+    const hasVariant = rows.map(v => getProductJsonLd(product,{variant:v,packageCode:code},shippingConfig));
     if (!hasVariant.length) return null;
     const variesBy = [new Set(rows.map(v=>v.size)).size>1 && 'https://schema.org/size',new Set(rows.map(v=>v.color)).size>1 && 'https://schema.org/color'].filter(Boolean);
     if (!variesBy.length) return hasVariant[0];
@@ -331,10 +356,23 @@ export function getSeoMetadata({
     jsonLdData = getOrganizationAndWebsiteJsonLd();
   } else if (page === 'product') {
     const name = plainText(product.title);
-    const facts = getPublicProductFacts(product);
+    const selected = selection || getProductSelection(product);
+    const facts = getPublicProductFacts(product, selected.packageCode);
     const slug = getProductSlug(product);
     title = getProductSearchTitle(product);
-    description = excerpt(facts.description || ('Shop ' + name + ' by YASRAF. View current price, sizes and product details in Pakistan.'));
+    const price = getPackagePrice(product, selected.variant, selected.packageCode);
+    const pieces = packageLabel(selected.packageCode);
+    if (pieces && price) {
+      const contents = selected.packageCode === '2pc' ? 'shirt and trousers only' : 'shirt, trousers and dupatta';
+      const intro = [designName(product).replace(/\s+suit$/i, ''), pieces, facts.fabric, 'suit'].filter(Boolean).join(' ');
+      const cost = 'Rs. ' + price.toLocaleString('en-PK');
+      const colour = plainText(selected.variant?.color);
+      const shade = colour && !/^(original|default|standard)$/i.test(colour) ? ' in ' + colour : '';
+      const summary = intro + shade + ' for ' + cost + '. Stitched ' + contents + '.';
+      description = excerpt(summary + (summary.length <= 133 ? ' Shop YASRAF in Pakistan.' : ''));
+    } else {
+      description = excerpt(facts.description || ('Shop ' + name + ' by YASRAF. View current price, sizes and product details in Pakistan.'));
+    }
     canonicalPath = '/products/' + slug;
     ogType = 'product';
     ogImage = getProductImages(product)[0] || ogImage;
@@ -342,7 +380,7 @@ export function getSeoMetadata({
     const trail = [{ name: 'Collections', path: '/collections' }];
     if (categoryInfo.canonicalPath !== '/collections') trail.push({ name: categoryInfo.h1, path: categoryInfo.canonicalPath });
     trail.push({ name, path: canonicalPath });
-    jsonLdData = graph(...getProductVariantGroups(product,selection || getProductSelection(product)), breadcrumb(trail));
+    jsonLdData = graph(...getProductVariantGroups(product,selected,shippingConfig), breadcrumb(trail));
     if (product.isPublished === false || product.is_published === false) robots = 'noindex, nofollow';
   } else if (page === 'collections') {
     const info = getCollectionSeoData(category);

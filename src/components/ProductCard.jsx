@@ -1,4 +1,5 @@
 import React from 'react';
+import { designName, productImageAlt } from '../utils/publicProductFacts.js';
 import { CURRENCIES } from '../data/products';
 import { getProductSlug } from '../utils/seo';
 
@@ -12,28 +13,9 @@ export default function ProductCard({
 
   const discountPercent = product.originalPrice 
     ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100) 
-    : 10;
+    : 0;
 
-  // Single Elegant Title (e.g. 'Layrell', 'Noor', 'Firouzeh')
-  const singleTitle = (() => {
-    const KNOWN_NAMES = {
-      'yas-001': 'Noor',
-      'yas-002': 'Firouzeh',
-      'yas-003': 'Layrell',
-      'yas-004': 'Shahana',
-      'yas-005': 'Zehra',
-      'yas-006': 'Ayla',
-      'yas-007': 'Sahar',
-      'yas-008': 'Rania',
-      'yas-009': 'Mehrunisa',
-      'yas-010': 'Zardozi',
-      'yas-011': 'Sitara',
-      'yas-012': 'Baroque'
-    };
-    if (KNOWN_NAMES[product.id]) return KNOWN_NAMES[product.id];
-    return product.title.replace(/-e-/gi, ' ').replace(/[^a-zA-Z0-9\s]/g, '').trim().split(/\s+/)[0] || 'Layrell';
-  })();
-
+  const displayName = designName(product);
   const productSlug = getProductSlug(product);
 
   return (
@@ -44,7 +26,7 @@ export default function ProductCard({
         e.preventDefault();
         if (onQuickView) onQuickView(product);
       }}
-      aria-label={`View ${singleTitle}`}
+      aria-label={`View ${displayName}`}
     >
       {/* 2 / 3 Tall Aspect Ratio Product Media Stage */}
       <div 
@@ -54,7 +36,7 @@ export default function ProductCard({
         {/* Full-bleed Product Image: Drops opacity to 0.14 on hover exactly like Jahaan! */}
         <img
           src={product.image}
-          alt={`${product.title} — Women's Clothing Pakistan | YASRAF Textiles`}
+          alt={productImageAlt(product)}
           loading="lazy"
           decoding="async"
           width="400"
@@ -79,7 +61,7 @@ export default function ProductCard({
             className="text-[20px] sm:text-[22px] text-[#1a1814] font-normal leading-[1.25] tracking-normal max-w-[90%]"
             style={{ fontFamily: 'var(--font-family-editorial)' }}
           >
-            {singleTitle}
+            {displayName}
           </h3>
 
           {/* Price Line (Jost, 13px with terracotta 10% OFF) */}
@@ -113,7 +95,7 @@ export default function ProductCard({
           className="text-[14px] text-[#1a1814] font-normal leading-tight tracking-wide"
           style={{ fontFamily: 'var(--font-family-editorial)' }}
         >
-          {singleTitle}
+          {displayName}
         </h3>
         <div 
           className="mt-1 flex items-center justify-center gap-1.5 text-[11.5px] text-[#67615c]"

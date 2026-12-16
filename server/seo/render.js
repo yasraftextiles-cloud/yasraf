@@ -2,10 +2,10 @@ import sanitize from './sanitizer.generated.cjs';
 import { matchesCategory } from '../../src/data/categories.js';
 import { BRAND_CONFIG } from '../../src/data/brandConfig.js';
 import { BRAND_SUMMARY, ABOUT_SECTIONS, getSiteFaqs } from '../../src/data/seoContent.js';
-import { getPublicProductFacts } from '../../src/utils/publicProductFacts.js';
+import { designName, getPublicProductFacts, productImageAlt } from '../../src/utils/publicProductFacts.js';
 import { getDefaultDisplayPrice } from '../../src/utils/variantPricing.js';
 import { getPackageMode, getPackageOptions, getPackagePrice, getProductSelection, packageLabel, productSelectionQuery } from '../../src/utils/packagePricing.js';
-import { getCollectionBuyerGuide, getProductGuideLinks, hasMultiplePackageOptions, PACKAGE_PRICE_NOTICE } from '../../src/utils/catalogDiscovery.js';
+import { getRelatedStyles, getCollectionBuyerGuide, getProductGuideLinks, hasMultiplePackageOptions, PACKAGE_PRICE_NOTICE } from '../../src/utils/catalogDiscovery.js';
 import { normalizeShippingConfig } from '../../src/utils/shippingConfig.js';
 import {
   absoluteImageUrl, getCollectionSeoData, getProductImages, getProductSlug,
@@ -45,7 +45,7 @@ function productList(products, withImages = false, withPrices = true) {
     const url = '/products/' + getProductSlug(product);
     const imageUrl = getProductImages(product)[0];
     return '<li>' + (withImages && i < 8 ? '<a href="' + esc(url) + '">' +
-      image(imageUrl, product.title, { lazy: true }) + '</a>' : '') +
+      image(imageUrl, productImageAlt(product), { lazy: true }) + '</a>' : '') +
       '<h3>' + link(url, product.title) + '</h3>' +
       (withPrices && priceText(getDefaultDisplayPrice(product)) ? '<p>' + esc(priceText(getDefaultDisplayPrice(product))) + '</p>' : '') + '</li>';
   }).join('') + '</ul>';
@@ -85,7 +85,10 @@ export function sanitizeEditorialHtml(rawHtml) {
   });
 }
 
-function renderProduct(product, selection = getProductSelection(product)) {
+function renderProduct(product, selection = getProductSelection(product), products, shippingConfig) {
+  const shipping = normalizeShippingConfig(shippingConfig);
+  const related = getRelatedStyles(product, products).filter(p => isValidSeoSlug(p.slug))
+    .map(p => ({ href: '/products/' + p.slug, label: designName(p) }));
   const facts = getPublicProductFacts(product, selection.packageCode);
   const images = getProductImages(product);
   const categoryInfo = getCollectionSeoData(product.category || 'all');
@@ -102,7 +105,7 @@ function renderProduct(product, selection = getProductSelection(product)) {
   ].filter(Boolean);
   const rows = factRows.map(([key, value]) => '<dt>' + esc(key) + '</dt><dd>' + esc(value) + '</dd>').join('');
   return '<article class="seo-product"><div>' +
-    image(images[0], product.title + ' — YASRAF product photograph') +
+    image(images[0], productImageAlt(product)) +
     '</div><div><p class="seo-eyebrow">' + link(categoryInfo.canonicalPath, product.categoryLabel || categoryInfo.h1) + '</p>' +
     '<h1>' + esc(product.title) + '</h1>' +
     (priceText(displayPrice) ? '<p class="seo-price">' + esc(priceText(displayPrice)) + (packageLabel(selection.packageCode) ? ' · ' + packageLabel(selection.packageCode) : '') + '</p>' : '') +
@@ -115,7 +118,11 @@ function renderProduct(product, selection = getProductSelection(product)) {
     (facts.details.length ? '<ul>' + facts.details.map(detail => '<li>' + esc(detail) + '</li>').join('') + '</ul>' : '') +
     (!facts.includes ? '<p>Check the specific product description and contact our team to confirm package inclusions before ordering.</p>' : '') +
     (guides.length ? '<h2>Fabric &amp; styling guides</h2><p>Read more about the fabric, fit and styling of your outfit before ordering.</p>' + listLinks(guides) : '') +
+    '<p>Delivery in Pakistan is ' + esc(priceText(shipping.standardShippingFee) || 'free') +
+    '. Free on orders of ' + esc(priceText(shipping.freeShippingThreshold) || 'Rs. 0') +
+    ' or more. Exchange only within 7 days of delivery. No cash refunds.</p>' +
     '<p>' + link('/shipping', 'Delivery and exchange policy') + ' · ' + link('/faq', 'Sizing and ordering FAQs') + '</p>' +
+    (related.length ? '<h2>Similar suits</h2>' + listLinks(related) : '') +
     '<p><a class="seo-button" href="' + esc(BRAND_CONFIG.getWhatsAppSupportUrl('Hello YASRAF, I would like information about ' + product.title)) +
     '">Ask about this dress on WhatsApp</a></p></div></article>';
 }
@@ -184,7 +191,7 @@ function pageContent({ page, product, selection, blogPost, products = [], posts 
       }))]) + (products.length ? '<h2>Discover our dresses</h2>' + productList(products.slice(0, 8), true, false) : '') +
       '<h2>The Atelier Journal</h2>' + (posts.length ? blogList(posts.slice(0, 4)) : '<p>' + link('/blog', 'Read our fabric, sizing and fashion guides') + '</p>') +
       '<p>' + link('/faq', 'Find answers about sizes, orders and delivery') + '</p></section>';
-    case 'product': return renderProduct(product, selection);
+    case 'product': return renderProduct(product, selection, products, shippingConfig);
     case 'collections': {
       const info = getCollectionSeoData(category);
       const filtered = products.filter(p => matchesCategory(p, normalizeCollectionSlug(category)));

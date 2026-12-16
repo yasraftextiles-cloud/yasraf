@@ -1,5 +1,5 @@
 import { findCatalogVariant, getVariantDisplayPrice } from './variantPricing.js';
-import { plainText } from './publicProductFacts.js';
+import { plainText, designName, designDescription, getPublicFabric } from './publicProductFacts.js';
 
 // The existing catalog/variant price is the 3-piece price. The same rule is
 // enforced by the checkout RPC; the browser never supplies an authoritative price.
@@ -41,14 +41,14 @@ export function packageContents(code) {
 export function packageProductName(product, code) {
   const title = plainText(product.title);
   if (!packageLabel(code)) return title;
-  const clean = title.replace(/\s*[–—-]\s*(?:2\s*pc\s*\/\s*3\s*pc|[23]\s*[- ]?\s*piece(?:\s+embroidered)?\s+suit)$/i, '').trim();
-  return `${clean || title} — ${packageLabel(code)} Stitched Suit`;
+  const name = designName(product).replace(/\s+suit$/i, '');
+  return [name, '—', packageLabel(code), 'Stitched', getPublicFabric(product.fabric), 'Suit'].filter(Boolean).join(' ');
 }
 
 export function packageDescription(product, code) {
-  const base = plainText(product.description);
-  if (code === '2pc') return `${base} 2-piece package: stitched shirt and trousers only. Dupatta shown for styling is not included.`.trim();
-  if (code === '3pc') return `${base} 3-piece package: stitched shirt, trousers and dupatta.`.trim();
+  const base = designDescription(product, code);
+  if (code === '2pc') return `2-piece set with a stitched shirt and trousers. Dupatta not included. ${base}`.trim();
+  if (code === '3pc') return `3-piece set with a stitched shirt, trousers and dupatta. ${base}`.trim();
   return base;
 }
 
