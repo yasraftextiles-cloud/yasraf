@@ -1,9 +1,9 @@
 // Shared metadata for the storefront, initial HTML and dynamic sitemap.
 import { BRAND_CONFIG } from '../data/brandConfig.js';
 import { getCategoryLabel } from '../data/categories.js';
-import { BRAND_SUMMARY, getSiteFaqs } from '../data/seoContent.js';
+import { BRAND_SUMMARY, EXCHANGE_COURIER, getSiteFaqs } from '../data/seoContent.js';
 import { getPublicProductFacts, plainText, designName } from './publicProductFacts.js';
-import { normalizeShippingConfig, shippingForSubtotal } from './shippingConfig.js';
+import { deliveryTimeSchema, normalizeShippingConfig, shippingForSubtotal } from './shippingConfig.js';
 import { getDefaultDisplayPrice } from './variantPricing.js';
 import { getProductSearchTitle } from './catalogDiscovery.js';
 import { getPackageMode, getPackagePrice, getPackageOptions, getProductSelection, packageContents, packageDescription, packageGroupId, packageOfferId, packageLabel, packageProductName, productSelectionQuery } from './packagePricing.js';
@@ -196,11 +196,13 @@ function positivePrice(value) {
 function offerPolicies(price, shippingConfig) {
   const shipping = normalizeShippingConfig(shippingConfig);
   const rate = shippingForSubtotal(price, 1, shipping);
+  const deliveryTime = deliveryTimeSchema(shipping.deliveryTimeline);
   return {
     shippingDetails: {
       '@type': 'OfferShippingDetails',
       shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'PK' },
       shippingRate: { '@type': 'MonetaryAmount', currency: 'PKR', value: rate },
+      ...(deliveryTime ? { deliveryTime } : {}),
       shippingSettingsLink: PRODUCTION_DOMAIN + '/shipping',
       description: 'Free delivery in Pakistan on orders of Rs. ' + shipping.freeShippingThreshold.toLocaleString('en-PK') + ' or more.'
     },
@@ -209,8 +211,10 @@ function offerPolicies(price, shippingConfig) {
       applicableCountry: 'PK',
       returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
       merchantReturnDays: 7,
+      returnMethod: 'https://schema.org/ReturnByMail',
+      returnFees: 'https://schema.org/ReturnFeesCustomerResponsibility',
       refundType: 'https://schema.org/ExchangeRefund',
-      description: 'Exchange only within 7 days of delivery. No cash refunds.',
+      description: 'Exchange only within 7 days of delivery. No cash refunds. ' + EXCHANGE_COURIER,
       merchantReturnLink: PRODUCTION_DOMAIN + '/shipping'
     }
   };

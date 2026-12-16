@@ -1,11 +1,11 @@
 import React from 'react';
 import { ArrowLeft, Truck, RefreshCw, ShieldCheck, CheckCircle2, Clock, Phone, AlertCircle } from 'lucide-react';
 import { BRAND_CONFIG } from '../data/brandConfig';
-import { EXCHANGE_POLICY_SUMMARY } from '../data/seoContent.js';
+import { EXCHANGE_POLICY_SUMMARY, EXCHANGE_COURIER } from '../data/seoContent.js';
 import { useShippingConfig } from '../context/ShippingConfigContext.jsx';
 
 export default function ShippingPolicyPage({ onBackToHome, onOpenConcierge }) {
-  const { freeShippingThreshold, standardShippingFee } = useShippingConfig();
+  const { freeShippingThreshold, standardShippingFee, deliveryTimeline } = useShippingConfig();
   const thresholdText = freeShippingThreshold.toLocaleString('en-PK');
   const feeText = standardShippingFee.toLocaleString('en-PK');
   return (
@@ -61,10 +61,10 @@ export default function ShippingPolicyPage({ onBackToHome, onOpenConcierge }) {
             <Clock size={22} className="text-[#c5a880] shrink-0 mt-0.5" />
             <div>
               <h4 className="text-[13px] font-semibold text-[#1a1814] uppercase tracking-[0.08em] mb-1">
-                2 to 4 Days Delivery
+                Delivery across Pakistan
               </h4>
               <p className="text-[12px] text-[#67615c] leading-relaxed">
-                24-48 hrs in Lahore; 2-4 business days nationwide.
+                {deliveryTimeline}.
               </p>
             </div>
           </div>
@@ -111,7 +111,7 @@ export default function ShippingPolicyPage({ onBackToHome, onOpenConcierge }) {
             Nationwide Transit Timelines & Shipping Rates
           </h2>
           <p className="text-[13px] text-[#67615c] font-light leading-relaxed mb-4">
-            Yasraf Clothing partners with leading courier networks across Pakistan (TCS, Trax, Leopards, and Call Courier) to ensure timely, insured delivery directly to your home or office address.
+            {deliveryTimeline}. The estimates below start after dispatch.
           </p>
 
           <div className="overflow-x-auto my-6 border border-[#ebe6e0]">
@@ -125,7 +125,7 @@ export default function ShippingPolicyPage({ onBackToHome, onOpenConcierge }) {
               </thead>
               <tbody className="divide-y divide-[#ebe6e0] text-[#67615c]">
                 <tr>
-                  <td className="py-3 px-4 font-medium text-[#1a1814]">Lahore (Same / Next Day)</td>
+                  <td className="py-3 px-4 font-medium text-[#1a1814]">Lahore</td>
                   <td className="py-3 px-4">24 – 48 Hours</td>
                   <td className="py-3 px-4">Direct Express Rider / Trax</td>
                 </tr>
@@ -203,7 +203,7 @@ export default function ShippingPolicyPage({ onBackToHome, onOpenConcierge }) {
             </div>
             <div className="flex items-start gap-2 text-[12.5px] text-[#1a1814]">
               <CheckCircle2 size={16} className="text-[#25D366] shrink-0 mt-0.5" />
-              <span>Size exchange is free of charge; for article swaps of higher value, the difference is payable via COD.</span>
+              <span>{EXCHANGE_COURIER} If you choose a more expensive article, pay the price difference on delivery.</span>
             </div>
           </div>
 

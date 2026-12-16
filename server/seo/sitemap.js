@@ -2,7 +2,7 @@ import {
   COLLECTION_SEO_DATA, PRODUCTION_DOMAIN, getProductSlug,
   isValidSeoSlug, normalizeCollectionSlug
 } from '../../src/utils/seo.js';
-import { collectionHasIndexableInventory } from '../../src/data/categories.js';
+import { collectionHasIndexableInventory, matchesCategory } from '../../src/data/categories.js';
 
 // These are actual public, canonical React routes (not auth/account/checkout URLs).
 const CORE_PATHS = ['/', '/collections', '/about', '/contact', '/shipping', '/faq', '/blog'];
@@ -22,22 +22,30 @@ function mostRecentDate(values) {
   return times.length ? new Date(Math.max(...times)).toISOString() : undefined;
 }
 
-export function sitemapEntries({ products = [], posts = [] } = {}) {
+export function sitemapEntries({ products = [], posts = [], shippingUpdatedAt } = {}) {
   const entries = new Map();
   const add = (path, lastmod) => {
     const loc = PRODUCTION_DOMAIN + path;
     if (!entries.has(loc)) entries.set(loc, { loc, lastmod });
   };
   const published = products.filter(p => p.isPublished !== false && p.is_published !== false);
-  CORE_PATHS.forEach(path => add(path));
-  collectionSlugs(published).forEach(slug => add('/collections/' + slug));
+  // Reflect actual source changes, independent of when Google fetches the sitemap.
+  const shippingDate = mostRecentDate([shippingUpdatedAt]);
+  const catalogDate = items => mostRecentDate(items.flatMap(p => [
+    p.updated_at || p.created_at, ...(Array.isArray(p.variants) ? p.variants : []).map(v => v.updated_at)
+  ]));
+  CORE_PATHS.forEach(path => {
+    if (path === '/shipping' || path === '/faq') add(path, shippingDate);
+    else if (path === '/collections') add(path, catalogDate(published));
+    else if (path === '/blog') add(path, mostRecentDate(posts.filter(p => p.status === 'published').map(p => p.updated_at || p.published_at)));
+    else add(path);
+  });
+  collectionSlugs(published).forEach(slug => add('/collections/' + slug,
+    catalogDate(published.filter(p => matchesCategory(p, slug)))));
   for (const product of published) {
     const slug = getProductSlug(product);
     if (!isValidSeoSlug(slug)) continue;
-    add('/products/' + slug, mostRecentDate([
-      product.updated_at || product.created_at,
-      ...(Array.isArray(product.variants) ? product.variants : []).map(v => v.updated_at)
-    ]));
+    add('/products/' + slug, mostRecentDate([catalogDate([product]), shippingDate]));
   }
   for (const post of posts) {
     if (post.status !== 'published' || !isValidSeoSlug(post.slug)) continue;

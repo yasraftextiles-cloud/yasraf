@@ -1,7 +1,7 @@
 import sanitize from './sanitizer.generated.cjs';
 import { matchesCategory } from '../../src/data/categories.js';
 import { BRAND_CONFIG } from '../../src/data/brandConfig.js';
-import { BRAND_SUMMARY, ABOUT_SECTIONS, getSiteFaqs } from '../../src/data/seoContent.js';
+import { BRAND_SUMMARY, ABOUT_SECTIONS, EXCHANGE_COURIER, getSiteFaqs } from '../../src/data/seoContent.js';
 import { designName, getPublicProductFacts, productImageAlt } from '../../src/utils/publicProductFacts.js';
 import { getDefaultDisplayPrice } from '../../src/utils/variantPricing.js';
 import { getPackageMode, getPackageOptions, getPackagePrice, getProductSelection, packageLabel, productSelectionQuery } from '../../src/utils/packagePricing.js';
@@ -41,10 +41,10 @@ function priceText(price) {
 function productList(products, withImages = false, withPrices = true) {
   const entries = products.filter(p => isValidSeoSlug(getProductSlug(p)));
   if (!entries.length) return '<p>No styles are currently listed in this collection. Browse all collections for available dresses.</p>';
-  return '<ul class="seo-grid">' + entries.map((product, i) => {
+  return '<ul class="seo-grid">' + entries.map(product => {
     const url = '/products/' + getProductSlug(product);
     const imageUrl = getProductImages(product)[0];
-    return '<li>' + (withImages && i < 8 ? '<a href="' + esc(url) + '">' +
+    return '<li>' + (withImages ? '<a href="' + esc(url) + '">' +
       image(imageUrl, productImageAlt(product), { lazy: true }) + '</a>' : '') +
       '<h3>' + link(url, product.title) + '</h3>' +
       (withPrices && priceText(getDefaultDisplayPrice(product)) ? '<p>' + esc(priceText(getDefaultDisplayPrice(product))) + '</p>' : '') + '</li>';
@@ -120,7 +120,8 @@ function renderProduct(product, selection = getProductSelection(product), produc
     (guides.length ? '<h2>Fabric &amp; styling guides</h2><p>Read more about the fabric, fit and styling of your outfit before ordering.</p>' + listLinks(guides) : '') +
     '<p>Delivery in Pakistan is ' + esc(priceText(shipping.standardShippingFee) || 'free') +
     '. Free on orders of ' + esc(priceText(shipping.freeShippingThreshold) || 'Rs. 0') +
-    ' or more. Exchange only within 7 days of delivery. No cash refunds.</p>' +
+    ' or more. ' + esc(shipping.deliveryTimeline) + '.</p>' +
+    '<p>Exchange only within 7 days of delivery. No cash refunds. ' + esc(EXCHANGE_COURIER) + '</p>' +
     '<p>' + link('/shipping', 'Delivery and exchange policy') + ' · ' + link('/faq', 'Sizing and ordering FAQs') + '</p>' +
     (related.length ? '<h2>Similar suits</h2>' + listLinks(related) : '') +
     '<p><a class="seo-button" href="' + esc(BRAND_CONFIG.getWhatsAppSupportUrl('Hello YASRAF, I would like information about ' + product.title)) +
@@ -176,7 +177,7 @@ function renderShipping(shippingConfig = normalizeShippingConfig()) {
     '<p>Delivery in Pakistan, cash on delivery and a seven-day exchange window subject to the store policy.</p>' +
     '<h2>Shipping charges</h2><p>Orders of Rs. ' + esc(shippingConfig.freeShippingThreshold.toLocaleString('en-PK')) +
     ' or more qualify for free standard shipping. Below that amount, the standard delivery fee is Rs. ' +
-    esc(shippingConfig.standardShippingFee.toLocaleString('en-PK')) + '. Standard nationwide delivery estimate: ' +
+    esc(shippingConfig.standardShippingFee.toLocaleString('en-PK')) + '. ' +
     esc(shippingConfig.deliveryTimeline) + '.</p>' +
     questions.map(item => '<h2>' + esc(item.question) + '</h2><p>' + esc(item.answer) + '</p>').join('') +
     '<p>For help with an order, ' + link('/contact', 'contact YASRAF customer care') + '.</p></section>';

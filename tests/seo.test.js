@@ -320,3 +320,50 @@ test('Pakistan offers disclose the configured shipping threshold and exchange-on
   assert.equal(policy.refundType, 'https://schema.org/ExchangeRefund');
   assert.equal(policy.merchantReturnLink, 'https://yasraftextiles.com/shipping');
 });
+
+test('Google offers separate dispatch and courier time and show buyer-paid return shipping', () => {
+  const { shippingDetails: shipping, hasMerchantReturnPolicy: exchange } = getProductJsonLd(product).offers;
+  assert.deepEqual(shipping.deliveryTime, {
+    '@type': 'ShippingDeliveryTime',
+    handlingTime: { '@type': 'QuantitativeValue', minValue: 1, maxValue: 2, unitCode: 'DAY' },
+    transitTime: { '@type': 'QuantitativeValue', minValue: 1, maxValue: 5, unitCode: 'DAY' }
+  });
+  assert.equal(exchange.returnMethod, 'https://schema.org/ReturnByMail');
+  assert.equal(exchange.returnFees, 'https://schema.org/ReturnFeesCustomerResponsibility');
+  assert.equal(exchange.returnShippingFeesAmount, undefined);
+  assert.match(exchange.description, /We cover delivery of the replacement/);
+  const custom = delivery_timeline => getProductJsonLd(product, null, { delivery_timeline }).offers.shippingDetails.deliveryTime;
+  assert.equal(custom('Delivery times vary'), undefined);
+  assert.equal(custom('Dispatch in 4–2 days, then 2–3 days by courier'), undefined);
+  assert.equal(custom('Dispatch in 1-2 days, then 2-4 days by courier').transitTime.maxValue, 4);
+});
+
+test('delivery and exchange terms are readable before JS on product, shipping and FAQ pages', async () => {
+  const handler = makeSeoPageHandler({ template, api });
+  for (const path of ['/products/garden-dress', '/shipping', '/faq']) {
+    const html = (await (await handler(request(path))).text()).split('<body>')[1];
+    assert.match(html, /Dispatch in 1–2 days, then 1–5 days by courier/);
+    assert.match(html, /You pay the courier to send the dress back to YASRAF/);
+    assert.match(html, /We cover delivery of the replacement/);
+  }
+});
+
+test('sitemap dates follow actual product, collection and shipping updates independently', async () => {
+  const updatedAt = '2026-12-16T12:04:05.000Z';
+  const items = sitemapEntries({ products: [product], posts: [post], shippingUpdatedAt: updatedAt });
+  const date = path => items.find(e => new URL(e.loc).pathname === path).lastmod;
+  for (const path of ['/products/garden-dress', '/shipping', '/faq']) assert.equal(date(path), updatedAt);
+  assert.equal(date('/collections/ready-to-wear'), '2026-11-21T08:00:00.000Z');
+  assert.equal(date('/blog'), '2026-11-23T10:00:00.000Z');
+  assert.equal(date('/about'), undefined);
+  const handler = makeSitemapHandler({ api: { ...api, getShippingConfig: async () => ({ updatedAt }) } });
+  const xml = await (await handler(request('/sitemap.xml'))).text();
+  assert.equal(xml.split(updatedAt).length - 1, 3);
+});
+
+test('all collection cards expose real image links to crawlers beyond the first eight', async () => {
+  const products = Array.from({ length: 10 }, (_, i) => ({ ...product, slug: 'garden-' + i, image: '/dress-' + i + '.webp' }));
+  const handler = makeSeoPageHandler({ template, api: { ...api, listProducts: async () => products } });
+  const html = await (await handler(request('/collections'))).text();
+  assert.match(html, /href="\/products\/garden-9"><img[^>]+dress-9.webp/);
+});

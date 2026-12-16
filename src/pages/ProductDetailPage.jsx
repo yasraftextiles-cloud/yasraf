@@ -33,7 +33,7 @@ export default function ProductDetailPage({
   onOpenCart
 }) {
   const curr = CURRENCIES[currency] || CURRENCIES.PKR;
-  const { freeShippingThreshold, standardShippingFee } = useShippingConfig();
+  const { freeShippingThreshold, standardShippingFee, deliveryTimeline } = useShippingConfig();
   const [selectedImage, setSelectedImage] = useState(0);
   const initialSelection = getProductSelection(product || {}, window.location.search);
   const [selectedSize, setSelectedSize] = useState(initialSelection.variant?.size || product?.sizes?.[0] || 'M');
@@ -68,7 +68,7 @@ export default function ProductDetailPage({
     const url = new URL(window.location.href);
     url.search = productSelectionQuery(variant, code);
     window.history.replaceState(window.history.state, '', url);
-    updateDocumentSeo({ page: 'product', product, shippingConfig: { freeShippingThreshold, standardShippingFee }, selection: { variant, packageCode: code } });
+    updateDocumentSeo({ page: 'product', product, shippingConfig: { freeShippingThreshold, standardShippingFee, deliveryTimeline }, selection: { variant, packageCode: code } });
     setValidationError(null);
   };
 
@@ -345,7 +345,7 @@ export default function ProductDetailPage({
             <div className="flex items-center gap-2.5 p-3 bg-[#faf8f6] border border-[#ebe6e0] text-[11.5px] text-[#67615c]">
               <Truck size={16} className="text-[#c5a880] shrink-0" />
               <span>
-                <strong>Express Delivery:</strong> Dispatched in 24–48 hours. Cash on delivery available.
+                {deliveryTimeline}. Cash on delivery available.
               </span>
             </div>
 

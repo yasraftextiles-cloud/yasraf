@@ -117,13 +117,16 @@ export function createPublicData(config, { fetchImpl = globalThis.fetch } = {}) 
       return row?.status === 'published' ? row : null;
     },
     async getShippingConfig() {
-      const row = await readOne(client.from('store_settings').select('value').eq('key', 'shipping_config'));
-      return normalizeShippingConfig(row?.value);
+      const row = await readOne(client.from('store_settings').select('value,updated_at').eq('key', 'shipping_config'));
+      return { ...normalizeShippingConfig(row?.value), updatedAt: row?.updated_at };
     }
   };
 }
 
 export async function loadPublicCatalogue(api) {
-  const [products, posts] = await Promise.all([api.listProducts(), api.listPosts()]);
-  return { products, posts };
+  const [products, posts, shipping] = await Promise.all([
+    api.listProducts(), api.listPosts(),
+    Promise.resolve().then(() => api.getShippingConfig?.()).catch(() => null)
+  ]);
+  return { products, posts, shippingUpdatedAt: shipping?.updatedAt };
 }

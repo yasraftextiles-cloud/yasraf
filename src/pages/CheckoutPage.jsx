@@ -229,7 +229,7 @@ export default function CheckoutPage({
           ...customerPayload,
           province: provinceInferred
         },
-        estDelivery: result.estimated_delivery || '2 - 3 Working Days (via TCS / Leopards Express)'
+        estDelivery: result.estimated_delivery || shippingConfig.deliveryTimeline
       };
 
       // Persist order details locally for immediate tracking on this device
@@ -850,7 +850,7 @@ export default function CheckoutPage({
                     <div className="mt-6 pt-5 border-t border-[#ede7df] space-y-2.5 text-[11px] text-[#7a756f]">
                       <div className="flex items-center gap-2.5">
                         <Truck size={14} className="text-[#c5a880] shrink-0" />
-                        <span>Dispatch in 24–48 hours via TCS / Leopards</span>
+                        <span>{shippingConfig.deliveryTimeline}</span>
                       </div>
                       <div className="flex items-center gap-2.5">
                         <ShieldCheck size={14} className="text-[#c5a880] shrink-0" />

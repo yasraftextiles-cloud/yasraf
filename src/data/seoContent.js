@@ -6,6 +6,9 @@ import { normalizeShippingConfig } from '../utils/shippingConfig.js';
 export const BRAND_SUMMARY =
   "YASRAF Textiles is a Pakistani women's stitched clothing brand and manufacturer, offering ready-to-wear suits, luxury prêt, festive and seasonal outfits.";
 
+export const EXCHANGE_COURIER =
+  'You pay the courier to send the dress back to YASRAF. We cover delivery of the replacement.';
+
 export const EXCHANGE_POLICY_SUMMARY =
   'YASRAF offers exchanges only within seven days of parcel receipt. Cash refunds are not offered under this store policy. This does not limit any rights under applicable law.';
 
@@ -64,14 +67,14 @@ export function getSiteFaqs(config) {
   },
   {
     question: 'How long does delivery take and what are the shipping charges?',
-    answer: 'The standard nationwide delivery estimate is ' + shipping.deliveryTimeline + '. Orders of Rs. ' +
-      shipping.freeShippingThreshold.toLocaleString('en-PK') + ' or more qualify for free standard delivery; below this, the standard fee is Rs. ' +
+    answer: shipping.deliveryTimeline + '. Orders of Rs. ' +
+      shipping.freeShippingThreshold.toLocaleString('en-PK') + ' or more qualify for free standard delivery. For smaller orders, the standard fee is Rs. ' +
       shipping.standardShippingFee.toLocaleString('en-PK') + '. Confirm your delivery estimate and total at checkout.',
     links: [{ label: 'View current delivery policy', href: '/shipping' }]
   },
   {
     question: 'Can I exchange a dress if it does not fit?',
-    answer: EXCHANGE_POLICY_SUMMARY + ' The garment should be unworn, unwashed and undamaged, with its original tags and packaging. Contact customer care with your order details to request an exchange.',
+    answer: EXCHANGE_POLICY_SUMMARY + ' ' + EXCHANGE_COURIER + ' The garment should be unworn, unwashed and undamaged, with its original tags and packaging. Contact customer care with your order details to request an exchange.',
     links: [{ label: 'Read the exchange policy', href: '/shipping' }]
   },
   {
