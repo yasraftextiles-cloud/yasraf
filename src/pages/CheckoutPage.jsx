@@ -275,7 +275,7 @@ export default function CheckoutPage({
 
         {/* ORDER SUCCESS SCREEN */}
         {completedOrder ? (
-          <div className="max-w-2xl mx-auto py-8 sm:py-14 text-center animate-fadeIn">
+          <div className="max-w-2xl mx-auto [overflow-wrap:anywhere] py-4 sm:py-10 text-center animate-fadeIn">
             {/* Success Icon */}
             <div className="w-16 h-16 rounded-full bg-[#eaf4ee] text-[#1d4838] flex items-center justify-center mx-auto mb-4 shadow-xs">
               <CheckCircle size={36} />
@@ -288,7 +288,7 @@ export default function CheckoutPage({
               className="text-2xl sm:text-3xl lg:text-4xl font-normal text-[#1a1814] mb-3"
               style={{ fontFamily: 'var(--font-family-editorial)' }}
             >
-              Shukriya, {completedOrder.customer.fullName || 'Valued Patron'}!
+              Thank you, {completedOrder.customer.fullName || 'Valued Patron'}!
             </h1>
             <p className="text-[#6e6b66] text-sm sm:text-base max-w-lg mx-auto mb-8 font-light leading-relaxed">
               Your order has been confirmed with <strong>Cash on Delivery (COD)</strong>. Keep your order number for tracking. No advance payment is needed.
@@ -312,17 +312,17 @@ export default function CheckoutPage({
               {/* Private Tracking Token */}
               {completedOrder.trackingToken && (
                 <div className="py-4 border-b border-[#ede7df]">
-                  <div className="flex items-center justify-between">
-                    <div>
+                  <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
                       <span className="text-[10.5px] text-[#8c867f] uppercase tracking-wider block">Private Tracking Token</span>
-                      <span className="font-mono text-sm sm:text-base font-semibold text-[#a4574b] tracking-wider">
+                      <span className="font-mono block break-all text-xs sm:text-sm font-semibold text-[#a4574b] tracking-wider">
                         {completedOrder.trackingToken}
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={handleCopyTrackingToken}
-                      className="px-3.5 py-1.5 text-xs border border-[#e2ded7] bg-[#faf8f5] hover:bg-[#ede7df] text-[#1a1814] flex items-center gap-1.5 transition-all duration-200 cursor-pointer"
+                      className="shrink-0 whitespace-nowrap px-3.5 py-2.5 text-xs border border-[#e2ded7] bg-[#faf8f5] hover:bg-[#ede7df] text-[#1a1814] flex items-center gap-1.5 transition-all duration-200 cursor-pointer"
                     >
                       {copiedToken ? (
                         <>
@@ -384,7 +384,7 @@ export default function CheckoutPage({
                     return (
                       <div key={idx} className="flex items-start justify-between gap-3 text-xs">
                         <div className="flex-1 min-w-0">
-                          <p className="font-semibold text-[#1a1814] truncate">{item.title}</p>
+                          <p className="font-semibold text-[#1a1814] leading-relaxed">{item.title}</p>
                           {item.sku && (
                             <p className="text-[10px] text-[#8c867f] uppercase tracking-wider mt-0.5">
                               SKU: {item.sku}
@@ -406,7 +406,7 @@ export default function CheckoutPage({
               </div>
 
               {/* Total Payable */}
-              <div className="flex items-center justify-between pt-5 text-base sm:text-lg font-bold">
+              <div className="flex flex-wrap gap-2 items-center justify-between pt-5 text-base sm:text-lg font-bold">
                 <span className="text-[#1a1814]">Total Payable at Doorstep:</span>
                 <span className="text-[#1a1814]">
                   {currSymbol} {Math.round(completedOrder.total * currRate).toLocaleString()}
@@ -415,7 +415,7 @@ export default function CheckoutPage({
             </div>
 
             {/* Success Actions */}
-            <div className="flex flex-wrap items-center justify-center gap-3">
+            <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center sm:justify-center gap-3 [&>*]:justify-center [&>*]:rounded-xl max-sm:[&>*]:w-full max-sm:[&>*]:px-3">
               <button
                 type="button"
                 onClick={onBackToStore}
