@@ -996,7 +996,7 @@ function AppContent() {
       />
 
       {/* Floating VIP WhatsApp Assistance */}
-      <WhatsAppFloat />
+      {!['checkout','product'].includes(currentPage) && <WhatsAppFloat />}
 
       {/* Modals & Slide Drawers (Lazy Loaded On-Demand) */}
       <ErrorBoundary fallback={null}>

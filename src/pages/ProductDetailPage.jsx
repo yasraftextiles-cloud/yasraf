@@ -1,8 +1,9 @@
 import { trackShopEvent } from '../utils/storeEvents.js';
+import './shopping.css';
 import ExchangeNote from '../components/ExchangeNote.jsx';
 import React, { useState, useEffect } from 'react';
 import { 
-  Heart, ShoppingBag, Ruler, Check, ChevronDown, 
+  ChevronLeft, ChevronRight, Heart, ShoppingBag, Ruler, Check, ChevronDown,
   Truck, ShieldCheck, RefreshCw, ArrowLeft, ArrowRight, Share2, Sparkles,
   AlertCircle
 } from 'lucide-react';
@@ -34,6 +35,15 @@ export default function ProductDetailPage({
 }) {
   const curr = CURRENCIES[currency] || CURRENCIES.PKR;
   const { freeShippingThreshold, standardShippingFee, deliveryTimeline } = useShippingConfig();
+  const touch = React.useRef(null);
+  const buyButton = React.useRef(null);
+  const [buyVisible, setBuyVisible] = useState(false);
+  useEffect(() => {
+    if (!buyButton.current || !window.IntersectionObserver) return;
+    const observer = new IntersectionObserver(([entry]) => setBuyVisible(entry.intersectionRatio >= 0.95), { threshold: 0.95 });
+    observer.observe(buyButton.current);
+    return () => observer.disconnect();
+  }, [product?.id]);
   const [selectedImage, setSelectedImage] = useState(0);
   const initialSelection = getProductSelection(product || {}, window.location.search);
   const [selectedSize, setSelectedSize] = useState(initialSelection.variant?.size || product?.sizes?.[0] || 'M');
@@ -66,7 +76,10 @@ export default function ProductDetailPage({
   const selectOption = (size, color, code) => {
     const variant = findCatalogVariant(product, size, color);
     const url = new URL(window.location.href);
-    url.search = productSelectionQuery(variant, code);
+    const next = new URLSearchParams(productSelectionQuery(variant, code));
+    for (const [key,value] of url.searchParams) if (/^(utm_|fbclid$|gclid$|ttclid$)/i.test(key)) next.set(key,value);
+    url.search = next;
+    setQuantity(q=>Math.min(q,Math.max(1,Number(variant?.stock)||1)));
     window.history.replaceState(window.history.state, '', url);
     updateDocumentSeo({ page: 'product', product, shippingConfig: { freeShippingThreshold, standardShippingFee, deliveryTimeline }, selection: { variant, packageCode: code } });
     setValidationError(null);
@@ -170,10 +183,11 @@ export default function ProductDetailPage({
     }
   };
 
+  const [name,...description] = product.title.split(/\s+[–—]\s+/);
   const relatedProducts = getRelatedStyles(product, allProducts);
 
   return (
-    <div className="w-full bg-[#ffffff] min-h-screen text-[#1a1814] pt-24 sm:pt-28 pb-20">
+    <div className="shop-pdp w-full bg-[#ffffff] min-h-screen text-[#1a1814] pt-24 sm:pt-28 pb-20">
       
       {/* 1. Breadcrumbs & Back Navigation Bar */}
       <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 md:px-8 lg:px-12 py-3 border-b border-neutral-200/50 mb-6 sm:mb-10">
@@ -228,7 +242,7 @@ export default function ProductDetailPage({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 xl:gap-16 items-start">
           
           {/* Left Column: Edge-to-Edge Tall 2/3 Ratio Product Gallery */}
-          <div className="lg:col-span-7 flex flex-col-reverse md:flex-row gap-4 items-start">
+          <div className="shop-gallery lg:col-span-7 flex flex-col-reverse md:flex-row gap-4 items-start">
             
             {/* Thumbnail Strip (Left on Desktop, Bottom on Mobile) */}
             {images.length > 1 && (
@@ -258,7 +272,20 @@ export default function ProductDetailPage({
 
             {/* Main Stage Large Image */}
             <div className="flex-1 w-full relative overflow-hidden bg-[#ebe6e0] group select-none">
-              <div className="w-full aspect-[2/3] relative overflow-hidden">
+              <div className="shop-photo w-full aspect-[2/3] relative overflow-hidden"
+                onTouchStart={e=>{touch.current=e.touches.length===1?e.touches[0]:null}}
+                onTouchEnd={e=>{
+                  if(!touch.current || images.length<2) return;
+                  const dx=e.changedTouches[0].clientX-touch.current.clientX;
+                  const dy=e.changedTouches[0].clientY-touch.current.clientY;
+                  touch.current=null;
+                  if(Math.abs(dx)>Math.max(42,Math.abs(dy))) setSelectedImage(i=>(i+images.length-Math.sign(dx))%images.length);
+                }}>
+                {images.length>1 && <div className="photo-nav">
+                  <button aria-label="Previous photo" onClick={()=>setSelectedImage(i=>(i+images.length-1)%images.length)}><ChevronLeft size={18}/></button>
+                  <span aria-live="polite">{selectedImage+1} / {images.length}</span>
+                  <button aria-label="Next photo" onClick={()=>setSelectedImage(i=>(i+1)%images.length)}><ChevronRight size={18}/></button>
+                </div>}
                 <img 
                   src={images[selectedImage] || product.image} 
                   alt={productImageAlt(product, selectedImage)}
@@ -294,7 +321,7 @@ export default function ProductDetailPage({
           </div>
 
           {/* Right Column: Sticky Haute Couture Purchasing Panel */}
-          <div className="lg:col-span-5 lg:sticky lg:top-24 space-y-6 text-left">
+          <div className="shop-info lg:col-span-5 lg:sticky lg:top-24 space-y-4 text-left">
             
             {/* Header / Category & Title */}
             <div>
@@ -305,8 +332,9 @@ export default function ProductDetailPage({
                 className="text-3xl sm:text-4xl text-[#1a1814] font-normal leading-[1.15] tracking-tight mb-3"
                 style={{ fontFamily: 'var(--font-family-editorial)' }}
               >
-                {product.title}
+                {name}
               </h1>
+              {description.length>0 && <p className="shop-subtitle">{description.join(' – ')}</p>}
 
               {/* Price Line matching Jahaan */}
               <div className="flex items-baseline gap-3 my-2" style={{ fontFamily: 'var(--font-family-primary)' }}>
@@ -337,19 +365,14 @@ export default function ProductDetailPage({
               )}
             </div>
 
+            <div id="shop-options">
             <PackageSelector product={product} variant={matchedVariant} value={packageCode} currency={curr}
               onChange={code => { setSelectedPackage(code); selectOption(selectedSize, selectedColor, code); }} />
+            </div>
             {packageCode === '2pc' && <p className="text-[11.5px] text-[#67615c] -mt-3">2PC includes the shirt and trousers only; the dupatta is not included.</p>}
 
-            {/* Cash on Delivery / Express Dispatch Trust Banner */}
-            <div className="flex items-center gap-2.5 p-3 bg-[#faf8f6] border border-[#ebe6e0] text-[11.5px] text-[#67615c]">
-              <Truck size={16} className="text-[#c5a880] shrink-0" />
-              <span>
-                {deliveryTimeline}. Cash on delivery available.
-              </span>
-            </div>
 
-            <ExchangeNote />
+
             {/* Color Option Selector */}
             {product.colors && product.colors.length > 0 && (
               <div>
@@ -390,10 +413,12 @@ export default function ProductDetailPage({
                   </button>
                 )}
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="shop-sizes flex flex-wrap gap-2">
                 {(product.sizes || []).map((sz) => (
                   <button
                     key={sz}
+                    aria-pressed={selectedSize===sz}
+                    disabled={Number(findCatalogVariant(product,sz,selectedColor)?.stock ?? 0)<=0}
                     type="button"
                     onClick={() => {
                       setSelectedSize(sz);
@@ -413,7 +438,7 @@ export default function ProductDetailPage({
             </div>
 
             {/* Quantity Selector & Action Buttons */}
-            <div className="space-y-3 pt-2">
+            <div className="shop-actions space-y-3 pt-2">
               <div className={`text-[11px] tracking-wider uppercase ${inStock ? 'text-[#1d4838]' : 'text-[#a4574b]'}`} role="status">{inStock ? 'In stock' : 'Selected size unavailable'}</div>
               <div className="flex items-stretch gap-3">
                 {/* Quantity Counter */}
@@ -451,20 +476,21 @@ export default function ProductDetailPage({
                   style={{ fontFamily: 'var(--font-family-primary)' }}
                 >
                   <ShoppingBag size={15} strokeWidth={2} className="shrink-0 transition-colors duration-200" />
-                  <span>ADD TO CART</span>
+                  <span>Add to cart</span>
                 </button>
               </div>
 
               {/* Buy Now Button (Direct checkout for this product only) */}
               <button
                 type="button"
+                ref={buyButton}
                 onClick={handleBuyNow}
                 disabled={!inStock}
                 className="buy-now-btn disabled:opacity-50 disabled:pointer-events-none"
                 aria-label="Buy now and proceed to express checkout"
               >
                 <span className="buy-now-content">
-                  <span>BUY NOW</span>
+                  <span>Buy now · {curr.symbol} {Math.round(displayPrice*quantity*curr.rate).toLocaleString('en-PK')}</span>
                   <ArrowRight size={14} strokeWidth={1.75} className="buy-now-icon shrink-0" aria-hidden="true" />
                 </span>
               </button>
@@ -484,11 +510,29 @@ export default function ProductDetailPage({
                 className="w-full h-12 px-6 bg-[#25D366] text-white border-0 shadow-md font-medium tracking-[0.15em] text-xs uppercase flex items-center justify-center gap-2 hover:bg-[#20ba5a] active:scale-[0.99] transition-all duration-200 hover:shadow-lg cursor-pointer"
                 style={{ fontFamily: 'var(--font-family-primary)' }}
               >
-                <WhatsAppIcon size={18} color="white" className="shrink-0" />
-                <span>ORDER VIA WHATSAPP · QUICK CHECKOUT</span>
+                <WhatsAppIcon size={18} color="#215442" className="shrink-0" />
+                <span>Order via WhatsApp</span>
               </button>
             </div>
 
+            {/* Cash on Delivery / Express Dispatch Trust Banner */}
+            <div className="shop-delivery flex items-center gap-2.5 p-3 bg-[#faf8f6] border border-[#ebe6e0] text-[11.5px] text-[#67615c]">
+              <Truck size={16} className="text-[#c5a880] shrink-0" />
+              <span>
+                {deliveryTimeline}. Cash on delivery.
+              </span>
+            </div>
+            <ExchangeNote />
+            <div className="shop-dock" style={buyVisible ? {display:"none"} : undefined}>
+              <button type="button" onClick={()=>document.getElementById('shop-options')?.scrollIntoView({behavior:'smooth',block:'start'})}>
+                <small>{packageCode==='standard'?'Size':packageCode?.toUpperCase()+' · Size'} {selectedSize}</small>
+                <strong>{curr.symbol} {Math.round(displayPrice*quantity*curr.rate).toLocaleString('en-PK')}</strong>
+              </button>
+              <button type="button" onClick={()=>{const options=document.getElementById('shop-options');
+                if(!inStock || options.getBoundingClientRect().top>window.innerHeight-240) options.scrollIntoView({behavior:'smooth',block:'start'});
+                else handleBuyNow();
+              }}>{inStock?'Buy now':'Choose size'} <ArrowRight size={18}/></button>
+            </div>
             {/* Collapsible Accordions matching Jahaan "Product Details" */}
             <div className="pt-4 border-t border-neutral-200/60 divide-y divide-neutral-200/50">
               
