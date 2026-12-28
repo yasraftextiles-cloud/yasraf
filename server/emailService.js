@@ -6,7 +6,6 @@
  */
 
 const ADMIN_EMAIL = 'yasraftextiles@gmail.com';
-const DEFAULT_FROM = process.env.ORDER_EMAIL_FROM || 'YASRAF Atelier <orders@yasraftextiles.com>';
 const FALLBACK_FROM = 'YASRAF Orders <onboarding@resend.dev>';
 
 /**
@@ -197,8 +196,9 @@ function generateOrderEmailHtml({ orderNumber, orderId, customer, items, subtota
  * Dispatch order notification email to yasraftextiles@gmail.com
  * Never throws — guarantees checkout flow is never blocked.
  */
-export async function sendOrderNotificationEmail(orderData) {
-  const apiKey = process.env.RESEND_API_KEY;
+export async function sendOrderNotificationEmail(orderData, { env = process.env } = {}) {
+  const DEFAULT_FROM = env.ORDER_EMAIL_FROM || 'YASRAF Atelier <orders@yasraftextiles.com>';
+  const apiKey = env.RESEND_API_KEY;
   const orderNumber = orderData.order_number || orderData.order_id || 'YAS-ORDER';
 
   if (!apiKey) {

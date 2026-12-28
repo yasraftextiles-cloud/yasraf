@@ -63,11 +63,11 @@ function inferProvince(city = '') {
  * Requires server-only SUPABASE_SERVICE_ROLE_KEY.
  * Strips all fallbacks to publishable/anon keys for privileged RPCs.
  */
-function getBackendSupabaseClient() {
-  const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
-  let serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+function getBackendSupabaseClient(env = process.env) {
+  const supabaseUrl = env.VITE_SUPABASE_URL || env.SUPABASE_URL;
+  let serviceKey = env.SUPABASE_SERVICE_ROLE_KEY;
 
-  if (!serviceKey) {
+  if (!serviceKey && env === process.env) {
     try {
       if (fs.existsSync('.env')) {
         const envContent = fs.readFileSync('.env', 'utf-8');
@@ -81,7 +81,7 @@ function getBackendSupabaseClient() {
     } catch {}
   }
 
-  if (!serviceKey && process.env.NODE_ENV !== 'production') {
+  if (!serviceKey && env === process.env && env.NODE_ENV !== 'production') {
     // In local development, use anon/publishable key fallback if service key is not configured locally
     try {
       if (fs.existsSync('.env')) {
@@ -113,7 +113,7 @@ function getBackendSupabaseClient() {
 /**
  * Handle checkout request
  */
-export async function handleCheckout(payload, remoteIp, authHeader = null) {
+export async function handleCheckout(payload, remoteIp, authHeader = null, options = {}) {
   // 1. Rate Limiting: Max 10 attempts per 2 minutes per verified remote IP
   const allowed = checkRateLimit('checkout', remoteIp, 10, 2 * 60 * 1000);
   if (!allowed) {
@@ -205,7 +205,7 @@ export async function handleCheckout(payload, remoteIp, authHeader = null) {
   // 4. Initialize Backend Supabase Client (Service Role required for privileged RPC)
   let supabase;
   try {
-    supabase = getBackendSupabaseClient();
+    supabase = options.client || getBackendSupabaseClient(options.env);
   } catch (cfgErr) {
     console.error('[Backend Checkout Config Error]:', cfgErr.message);
     return {
@@ -283,7 +283,8 @@ export async function handleCheckout(payload, remoteIp, authHeader = null) {
 
     // Trigger Admin Email Notification asynchronously (does not block checkout response)
     try {
-      import('./emailService.js').then(async ({ sendOrderNotificationEmail }) => {
+      const notification = Promise.resolve().then(async () => {
+        const sendOrderNotificationEmail = options.notify || (await import('./emailService.js')).sendOrderNotificationEmail;
         let orderLines = data.items;
         if (!Array.isArray(orderLines)) {
           // Compatibility with an idempotent order created before packages were introduced.
@@ -291,7 +292,7 @@ export async function handleCheckout(payload, remoteIp, authHeader = null) {
             .select('title,sku,size,color,package_code,quantity,price,unit_price,line_total').eq('order_id',data.order_id);
           orderLines = savedLines || [];
         }
-        sendOrderNotificationEmail({
+        return sendOrderNotificationEmail({
           order_id: data.order_id,
           order_number: data.order_number || data.order_id,
           customer: payload.customer,
@@ -300,8 +301,9 @@ export async function handleCheckout(payload, remoteIp, authHeader = null) {
           shipping_fee: data.shipping_fee,
           total: data.total,
           paymentMethod: payload.paymentMethod || 'cod'
-        }).catch(err => console.warn('[Email Notification Async Error]:', err?.message));
+        }, { env: options.env }).catch(err => console.warn('[Email Notification Async Error]:', err?.message));
       }).catch(importErr => console.warn('[Email Service Import Error]:', importErr?.message));
+      if (options.waitUntil) options.waitUntil(notification);
     } catch (e) {
       console.warn('[Email Notification Trigger Error]:', e?.message);
     }
@@ -322,7 +324,7 @@ export async function handleCheckout(payload, remoteIp, authHeader = null) {
 /**
  * Handle tracking request
  */
-export async function handleTrackOrder(payload, remoteIp) {
+export async function handleTrackOrder(payload, remoteIp, options = {}) {
   // 1. Rate Limiting: Max 15 lookups per 5 minutes per verified remote IP
   const allowed = checkRateLimit('track_order', remoteIp, 15, 5 * 60 * 1000);
   if (!allowed) {
@@ -351,7 +353,7 @@ export async function handleTrackOrder(payload, remoteIp) {
 
   let supabase;
   try {
-    supabase = getBackendSupabaseClient();
+    supabase = options.client || getBackendSupabaseClient(options.env);
   } catch (cfgErr) {
     console.error('[Backend Track Order Config Error]:', cfgErr.message);
     return {

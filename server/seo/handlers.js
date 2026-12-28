@@ -65,7 +65,7 @@ function htmlResponse(req, html, status, robots) {
   return new Response(req.method === 'HEAD' ? null : html, { status, headers });
 }
 
-export function makeSeoPageHandler({ template, builtConfig, api: injectedApi } = {}) {
+export function makeSeoPageHandler({ template, builtConfig, api: injectedApi, env = process.env } = {}) {
   return async req => {
     if (!['GET', 'HEAD'].includes(req.method)) {
       return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
@@ -76,14 +76,14 @@ export function makeSeoPageHandler({ template, builtConfig, api: injectedApi } =
     try {
       if (route.page === 'shipping' || route.page === 'faq') {
         try {
-          const api = injectedApi || createPublicData(resolvePublicConfig(process.env, builtConfig));
+          const api = injectedApi || createPublicData(resolvePublicConfig(env, builtConfig));
           state.shippingConfig = await api.getShippingConfig();
         } catch {
           state.shippingConfig = normalizeShippingConfig();
         }
       }
       if (['product', 'collections', 'blog', 'blog-post'].includes(route.page)) {
-        const api = injectedApi || createPublicData(resolvePublicConfig(process.env, builtConfig));
+        const api = injectedApi || createPublicData(resolvePublicConfig(env, builtConfig));
         if (route.page === 'product') {
           const [product, shippingConfig, products] = await Promise.all([
             api.findProduct(route.slug),
@@ -131,13 +131,13 @@ export function makeSeoPageHandler({ template, builtConfig, api: injectedApi } =
   };
 }
 
-export function makeSitemapHandler({ builtConfig, api: injectedApi } = {}) {
+export function makeSitemapHandler({ builtConfig, api: injectedApi, env = process.env } = {}) {
   return async req => {
     if (!['GET', 'HEAD'].includes(req.method)) {
       return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
     }
     try {
-      const api = injectedApi || createPublicData(resolvePublicConfig(process.env, builtConfig));
+      const api = injectedApi || createPublicData(resolvePublicConfig(env, builtConfig));
       const xml = buildSitemapXml(await loadPublicCatalogue(api));
       return new Response(req.method === 'HEAD' ? null : xml, {
         headers: {
@@ -158,11 +158,11 @@ export function makeSitemapHandler({ builtConfig, api: injectedApi } = {}) {
   };
 }
 
-export function makeProductFeedHandler({ builtConfig, api: injectedApi } = {}) {
+export function makeProductFeedHandler({ builtConfig, api: injectedApi, env = process.env } = {}) {
   return async req => {
     if (!['GET','HEAD'].includes(req.method)) return new Response(null,{ status:405,headers:{Allow:'GET, HEAD'} });
     try {
-      const api = injectedApi || createPublicData(resolvePublicConfig(process.env,builtConfig));
+      const api = injectedApi || createPublicData(resolvePublicConfig(env,builtConfig));
       const xml = buildProductFeedXml(await api.listProducts());
       return new Response(req.method==='HEAD' ? null : xml, { headers:{
         ...commonHeaders(), 'Content-Type':'application/xml; charset=utf-8', 'Cache-Control':'public, max-age=60, must-revalidate'
