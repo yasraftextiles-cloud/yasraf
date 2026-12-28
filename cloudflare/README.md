@@ -13,4 +13,4 @@ Bind SUPABASE_URL, VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY. Store SUPABASE_
 
 Set YASRAF_PRODUCTION and YASRAF_TRANSACTIONS_ENABLED to true for yasraftextiles.com. The www host redirects to the apex. Other hosts are previews with backend transactions disabled. Never set YASRAF_SANDBOX_TRANSACTIONS on a deployment with real credentials. The frontend still uses live Supabase, so avoid admin edits and account changes during preview testing.
 
-Deployment is manual. Keep Netlify as a fallback during DNS transition. Verify HTTPS, canonical redirects, product variants, admin, sitemap, feed and invalid checkout requests before retiring the old host.
+Configure Workers Builds on main with npm run build:cloudflare and npm run deploy:cloudflare. Provide both public VITE values at build time. Disable branch previews. Keep Netlify as a fallback during DNS transition. Verify HTTPS, canonical redirects, product variants, admin, sitemap, feed and invalid checkout requests before retiring the old host.

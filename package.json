@@ -10,7 +10,9 @@
     "test:seo": "npm run prepare:seo && node --test tests/seo.test.js",
     "test:packages": "node --test tests/packages.test.js tests/package-db.test.js",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:cloudflare": "npm run build && node cloudflare/build-worker.mjs && node --test tests/seo.test.js tests/packages.test.js tests/package-db.test.js tests/cloudflare*.test.js && node cloudflare/deploy.mjs --check",
+    "deploy:cloudflare": "node cloudflare/deploy.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
