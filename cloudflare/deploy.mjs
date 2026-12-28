@@ -1,11 +1,12 @@
 // Deploy only the built storefront and Worker. Preserve secrets on Cloudflare.
-import { readFile, readdir, lstat } from 'node:fs/promises';
+import { readFile, readdir, lstat, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { extname } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 
 const sha = execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
+await writeFile('dist/deployment.json', JSON.stringify({commit:sha}));
 const ignored = new Set(['_headers','_redirects','groups_report.json','inventory_summary.json','gallery_preview.html','sitemap.xml']);
 const manifest = {}, files = new Map();
 const mime = {js:'text/javascript',css:'text/css',html:'text/html',svg:'image/svg+xml',json:'application/json',webmanifest:'application/manifest+json',txt:'text/plain',ico:'image/vnd.microsoft.icon',jpg:'image/jpeg',jpeg:'image/jpeg',mp4:'video/mp4',woff2:'font/woff2',woff:'font/woff',webm:'video/webm'};
