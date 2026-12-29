@@ -14,7 +14,8 @@ import { getTwoPieceDiscount } from '../utils/packagePricing.js';
 
 // Product categories and base collections imported from canonical ../data/categories.js
 
-const STANDARD_SIZES = ['XS', 'S', 'M', 'L', 'XL'];
+const SIZE_NAMES = { XS: 'Extra Small', S: 'Small', M: 'Medium', L: 'Large', XL: 'Extra Large' };
+const STANDARD_SIZES = Object.keys(SIZE_NAMES);
 
 export default function ProductEditor({ 
   product = null, 
@@ -475,7 +476,11 @@ export default function ProductEditor({
       }
       setSelectedSizes(selectedSizes.filter((s) => s !== size));
     } else {
-      setSelectedSizes([...selectedSizes, size]);
+      const next = [...selectedSizes, size];
+      setSelectedSizes([
+        ...STANDARD_SIZES.filter(value => next.includes(value)),
+        ...next.filter(value => !STANDARD_SIZES.includes(value))
+      ]);
     }
   };
 
@@ -869,6 +874,35 @@ export default function ProductEditor({
                   className="w-full px-3.5 py-2.5 text-[13px] border border-[#ebe6e0] bg-[#faf8f6] text-[#1a1814] placeholder-[#8c867f] focus:bg-white focus:border-[#1a1814] focus:outline-none"
                 />
               </div>
+
+              <fieldset className="min-w-0 rounded-xl border border-[#e4ded6] p-3 sm:p-4">
+                <legend className="px-1 text-sm font-semibold">Available Sizes</legend>
+                <p className="mb-3 text-xs text-[#625e57]">Select all sizes offered for this dress. Keep at least one selected.</p>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
+                  {[...new Set([...STANDARD_SIZES, ...selectedSizes])].map(size => {
+                    const selected = selectedSizes.includes(size);
+                    return (
+                      <button
+                        key={size}
+                        type="button"
+                        aria-pressed={selected}
+                        disabled={selected && selectedSizes.length === 1}
+                        onClick={() => handleToggleSize(size)}
+                        className={`relative rounded-lg border px-1 py-3 transition-colors cursor-pointer disabled:cursor-default focus-visible:outline-offset-2 ${
+                          selected ? 'bg-[#193c31] border-[#193c31] text-white' : 'bg-white border-[#ded9d2] text-[#504b46] hover:border-[#193c31]'
+                        }`}
+                      >
+                        {selected && <Check aria-hidden="true" size={14} className="absolute top-2 right-2" />}
+                        <strong className="block text-sm">{size}</strong>
+                        <span className="block text-[11px]">{SIZE_NAMES[size] || size}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="mt-3 text-xs leading-relaxed text-[#625e57]">
+                  New combinations start at 10 units. Check each quantity in <button type="button" className="underline cursor-pointer" onClick={() => document.getElementById("size-inventory")?.scrollIntoView({ behavior: "smooth" })}>Size &amp; Color Inventory</button> before saving. Set stock to 0 for sold-out sizes.
+                </p>
+              </fieldset>
 
               {/* URL Slug & Subheading Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1270,7 +1304,7 @@ export default function ProductEditor({
               className="text-lg text-[#1a1814] font-normal border-b border-[#ebe6e0] pb-3"
               style={{ fontFamily: 'var(--font-family-editorial)' }}
             >
-              4. Colors & Available Sizes
+              4. Product Colors
             </h2>
 
             {/* Colors Setup (Unlimited colors, live swatches, clean empty state, no auto-default) */}
@@ -1402,37 +1436,10 @@ export default function ProductEditor({
               </div>
             </div>
 
-            {/* Sizes Setup */}
-            <div className="pt-4 border-t border-[#ebe6e0] space-y-3">
-              <label className="block text-[11.5px] uppercase tracking-[0.14em] font-medium text-[#1a1814]">
-                Available Sizes
-              </label>
-
-              <div className="flex flex-wrap gap-2.5">
-                {STANDARD_SIZES.map((sz) => {
-                  const isSelected = selectedSizes.includes(sz);
-                  return (
-                    <button
-                      key={sz}
-                      type="button"
-                      onClick={() => handleToggleSize(sz)}
-                      className={`min-w-[48px] h-10 px-3 text-[12px] font-medium uppercase tracking-wider border transition-colors cursor-pointer ${
-                        isSelected 
-                          ? 'border-[#1a1814] bg-[#1a1814] text-white' 
-                          : 'border-[#ebe6e0] bg-[#faf8f6] text-[#67615c] hover:border-[#1a1814]'
-                      }`}
-                    >
-                      {sz}
-                    </button>
-                  );
-                })}
-              </div>
-
-            </div>
           </div>
 
           {/* Section E: Variants & Stock Inventory Matrix */}
-          <div className="bg-white border border-[#ebe6e0] p-6 shadow-2xs space-y-5">
+          <div id="size-inventory" className="bg-white border border-[#ebe6e0] p-6 shadow-2xs space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#ebe6e0] pb-3">
               <div>
                 <h2 
