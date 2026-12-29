@@ -150,7 +150,7 @@ function AppContent() {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isWishlistOpen, setIsWishlistOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [guideSizes, setGuideSizes] = useState(null);
+  const [sizeGuide, setSizeGuide] = useState(null);
   const [isTrackOrderOpen, setIsTrackOrderOpen] = useState(false);
   const [isImageManagerOpen, setIsImageManagerOpen] = useState(false);
   const [quickViewProduct, setQuickViewProduct] = useState(null);
@@ -811,7 +811,7 @@ function AppContent() {
               onBuyNow={handleBuyNow}
               onBackToHome={() => navigateTo('home')}
               onSelectProduct={(prod) => navigateTo('product', prod)}
-              onOpenSizeGuide={(sizes) => setGuideSizes(sizes || ['S', 'M', 'L'])}
+              onOpenSizeGuide={(sizes) => setSizeGuide({ sizes, slug: (selectedProduct || products[0])?.slug })}
               isWishlisted={selectedProduct ? wishlistIds.includes(selectedProduct.id) : false}
               onToggleWishlist={handleToggleWishlist}
               onOpenCart={() => setIsCartOpen(true)}
@@ -1009,7 +1009,7 @@ function AppContent() {
       <Footer
         navItems={[...navItems, ...getShoppingNav(products)]}
         onOpenTrackOrder={() => setIsTrackOrderOpen(true)}
-        onOpenSizeGuide={(sizes) => setGuideSizes(sizes || ['S', 'M', 'L'])}
+        onOpenSizeGuide={(sizes) => setSizeGuide({ sizes })}
         onSelectCategory={(cat) => navigateTo('collections', cat)}
         onNavigatePage={(page, param) => navigateTo(page, param)}
         onNavigateHome={() => navigateTo('home')}
@@ -1039,7 +1039,7 @@ function AppContent() {
             onClose={() => setQuickViewProduct(null)}
             currency={currency}
             onAddToCart={handleAddToCart}
-            onOpenSizeGuide={(sizes) => setGuideSizes(sizes || ['S', 'M', 'L'])}
+            onOpenSizeGuide={(sizes) => setSizeGuide({ sizes, slug: (quickViewProduct)?.slug })}
             isWishlisted={quickViewProduct ? wishlistIds.includes(quickViewProduct.id) : false}
             onToggleWishlist={handleToggleWishlist}
             onDirectBuyNow={(prod) => {
@@ -1054,10 +1054,10 @@ function AppContent() {
           />
         )}
 
-        {guideSizes && (
+        {sizeGuide && (
           <SizeGuideModal
-            isOpen sizes={guideSizes}
-            onClose={() => setGuideSizes(null)}
+            isOpen sizes={sizeGuide.sizes} slug={sizeGuide.slug}
+            onClose={() => setSizeGuide(null)}
           />
         )}
 

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { X, Ruler } from 'lucide-react';
 
-export default function SizeGuideModal({ isOpen, onClose, sizes = ['S', 'M', 'L'] }) {
+export default function SizeGuideModal({ isOpen, onClose, slug, sizes = ['S', 'M', 'L'] }) {
   const [activeTab, setActiveTab] = useState('women-shirts');
   const [unit, setUnit] = useState('inches'); // 'inches' | 'cm'
 
@@ -16,6 +16,10 @@ export default function SizeGuideModal({ isOpen, onClose, sizes = ['S', 'M', 'L'
 
   const listed = row => sizes.some(size => String(size).toUpperCase() === row.size);
   if (!isOpen) return null;
+
+  if (slug === 'zarvella-noir') {
+    return <ZarvellaGuide onClose={onClose} unit={unit} setUnit={setUnit} />;
+  }
 
   const dataWomenShirts = [
     { size: 'XS', chest: { in: '36', cm: '91' }, waist: { in: '33', cm: '84' }, shoulder: { in: '14.0', cm: '35.5' }, length: { in: '40', cm: '101' }, sleeve: { in: '21.5', cm: '54.5' } },
@@ -198,6 +202,64 @@ export default function SizeGuideModal({ isOpen, onClose, sizes = ['S', 'M', 'L'
           </table>
         </div>
       </div>
+    </div>
+  );
+}
+
+const zarvellaMeasurements = {
+  Shirt: [
+    ['Length', 47, 47, 47],
+    ['Chest', 19, 20, 22],
+    ['Hip', 20, 21, 22],
+    ['Flare', 22, 23, 23.5],
+    ['Sleeve length', 21.5, 21.5, 22],
+    ['Sleeve width', 7.5, 7.5, 8],
+  ],
+  Trouser: [
+    ['Length', 41, 39, 41],
+    ['Poncha', 8, 8, 9],
+  ],
+};
+
+function ZarvellaGuide({ onClose, unit, setUnit }) {
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <section role="dialog" aria-modal="true" aria-labelledby="zarvella-guide"
+        className="relative w-full max-w-xl max-h-[90dvh] overflow-y-auto rounded-2xl bg-white p-4 sm:p-7 text-[#322027]"
+        onClick={e => e.stopPropagation()}>
+        <button type="button" autoFocus aria-label="Close size guide" onClick={onClose}
+          className="absolute top-3 right-3 p-3 rounded-full bg-[#fbf0f3] cursor-pointer"><X size={17}/></button>
+        <p className="text-xs uppercase tracking-widest text-[#93183c]">Zarvella Noir</p>
+        <h2 id="zarvella-guide" className="text-3xl mt-1 mb-3">Size Guide</h2>
+        <div className="flex items-center justify-between gap-2 mb-4 flex-wrap text-xs">
+          <span>All measurements in {unit}</span>
+          <div className="rounded-full bg-[#fbf0f3] p-1">
+            {['inches', 'cm'].map(value => (
+              <button key={value} type="button" aria-pressed={unit === value} onClick={() => setUnit(value)}
+                className="rounded-full px-3 py-2 cursor-pointer aria-pressed:bg-[#93183c] aria-pressed:text-white">
+                {value === 'inches' ? 'Inches' : 'cm'}
+              </button>
+            ))}
+          </div>
+        </div>
+        <table className="w-full table-fixed text-center text-xs sm:text-sm tabular-nums">
+          <thead className="text-[#93183c]">
+            <tr><th scope="col" className="text-left w-[40%] py-2 pl-1">Measurement</th>
+              {['Small','Medium','Large'].map(size => <th scope="col" key={size}>{size}</th>)}</tr>
+          </thead>
+          {Object.entries(zarvellaMeasurements).map(([group, rows]) => (
+            <tbody key={group}>
+              <tr><th scope="rowgroup" colSpan={4} className="bg-[#fbe8ee] text-[#93183c] text-left p-2">{group}</th></tr>
+              {rows.map(([label, ...values]) => (
+                <tr key={label} className="border-b border-[#f5e6eb]">
+                  <th scope="row" className="text-left py-2.5 pl-1 font-medium">{label}</th>
+                  {values.map((v,i) => <td key={i}>{unit === 'inches' ? v : +(v * 2.54).toFixed(1)}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          ))}
+        </table>
+      </section>
     </div>
   );
 }
