@@ -26,7 +26,26 @@ import Footer from './components/Footer';
 import WhatsAppFloat from './components/WhatsAppFloat';
 
 // Code-split Secondary Storefront Pages & Admin
-const AdminPage = lazy(() => import('./admin/AdminPage'));
+const AdminPage = lazy(async () => {
+  // A tab open across a deployment can still request the previous admin bundle.
+  const retryKey = 'yasraf:admin-import-retry';
+  try {
+    const page = await import('./admin/AdminPage');
+    try { sessionStorage.removeItem(retryKey); } catch { /* Storage may be blocked. */ }
+    return page;
+  } catch (error) {
+    const loadFailed = /dynamically imported module|importing a module script failed|unable to preload css|loading chunk/i.test(error?.message);
+    if (loadFailed && navigator.onLine && /^\/admin(?:\/|$)/.test(window.location.pathname)) {
+      try {
+        if (!sessionStorage.getItem(retryKey)) {
+          sessionStorage.setItem(retryKey, '1');
+          window.location.reload();
+        }
+      } catch { /* Fall back to manual retry if storage is blocked. */ }
+    }
+    throw error;
+  }
+});
 const ProductDetailPage = lazy(() => import('./pages/ProductDetailPage'));
 const CollectionsPage = lazy(() => import('./pages/CollectionsPage'));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
@@ -707,6 +726,7 @@ function AppContent() {
       <ErrorBoundary
         title="YASRAF Admin could not be displayed"
         message="A temporary admin page error occurred. Retry to reopen the dashboard."
+        onReset={() => window.location.reload()}
         showErrorDetails
       >
         <Suspense fallback={<div className="min-h-screen bg-[#121212] flex items-center justify-center text-[#c5a880] font-serif">Loading Atelier Portal...</div>}>
