@@ -95,3 +95,15 @@
 @media (prefers-reduced-motion: no-preference) {
   .shop-thumbnails { scroll-behavior: smooth; }
 }
+
+/* Keep measurement charts and other aspect ratios fully visible on desktop. */
+@media (min-width: 1024px) {
+  .shop-gallery .shop-photo > img,
+  .shop-thumbnails button > img {
+    object-fit: contain;
+    object-position: center;
+    background: white;
+    scale: none;
+    transform: none;
+  }
+}
