@@ -14,7 +14,7 @@ import { getTwoPieceDiscount } from '../utils/packagePricing.js';
 
 // Product categories and base collections imported from canonical ../data/categories.js
 
-const SIZE_NAMES = { XS: 'Extra Small', S: 'Small', M: 'Medium', L: 'Large', XL: 'Extra Large' };
+const SIZE_NAMES = { S: 'Small', M: 'Medium', L: 'Large', XL: 'Extra Large' };
 const STANDARD_SIZES = Object.keys(SIZE_NAMES);
 
 export default function ProductEditor({ 
@@ -878,8 +878,8 @@ export default function ProductEditor({
               <fieldset className="min-w-0 rounded-xl border border-[#e4ded6] p-3 sm:p-4">
                 <legend className="px-1 text-sm font-semibold">Available Sizes</legend>
                 <p className="mb-3 text-xs text-[#625e57]">Select all sizes offered for this dress. Keep at least one selected.</p>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
-                  {[...new Set([...STANDARD_SIZES, ...selectedSizes])].map(size => {
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {STANDARD_SIZES.map(size => {
                     const selected = selectedSizes.includes(size);
                     return (
                       <button
