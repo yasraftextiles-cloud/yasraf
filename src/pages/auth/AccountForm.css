@@ -1,0 +1,46 @@
+.ya-wrap {
+  margin-top: 110px;
+  background: #f8f6f2;
+  padding: clamp(24px,5vh,64px) 16px;
+  display: grid;
+  place-items: center;
+  min-height: 76svh;
+}
+.ya-box {
+  width: min(100%, 474px);
+  min-width: 0;
+  background: white;
+  border: 1px solid #ebe7df;
+  box-shadow: 0 12px 42px #3929110a;
+  border-radius: 24px;
+  padding: 30px 38px;
+  font: 14px/1.45 var(--font-family-primary,sans-serif);
+  color: #212822;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.ya-box button {cursor:pointer}
+.ya-box button:focus-visible {outline:2px solid #487260;outline-offset:3px}
+.ya-back {display:flex;align-items:center;gap:7px;color:#62685f;font-size:13px;margin-bottom:16px}
+.ya-box h1 {font:400 clamp(29px,4vw,38px)/1.14 var(--font-family-editorial,serif);letter-spacing:-.025em;margin:6px 0}
+.ya-box p,.ya-switch {color:#666860}
+.ya-box form {display:grid;gap:14px;margin-top:24px;text-align:left}
+.ya-label {display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-weight:500}
+.ya-label button,.ya-switch button {color:#134836;font-weight:600;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.ya-control {display:flex;align-items:center;padding-left:15px;gap:11px;border:1px solid #dadbd5;border-radius:13px;color:#717970;transition:border-color .18s,box-shadow .18s}
+.ya-control:focus-within {border-color:#315949;box-shadow:0 0 0 3px #31594914;color:#315949}
+.ya-control input {flex:1;width:0;min-width:0;font-size:16px;height:48px;color:#1a241e;outline:none;background:transparent;border:0;padding:0 10px 0 0}
+.ya-control input::placeholder {color:#82857e;font-size:14px}
+.ya-control button {display:grid;place-items:center;width:46px;height:46px}
+.ya-box .ya-action {margin-top:6px;width:100%;min-height:51px;background:#193a30;color:white;border-radius:13px;font-weight:600;font-size:16px;display:flex;gap:10px;justify-content:center;align-items:center;transition:background .2s}
+.ya-box .ya-action:hover {background:#295342}
+.ya-action:disabled {opacity:.65;cursor:wait}
+.ya-switch {margin-top:20px}
+.ya-box [role=alert] {color:#8e312c;background:#fff4f0;padding:11px;border-radius:10px}
+.ya-box [role=status] p {margin:12px 0 22px}
+@media(max-width:540px){
+  .ya-wrap {margin-top:104px;padding:18px 12px;min-height:auto}
+  .ya-box {padding:20px 18px 24px;border-radius:20px}
+  .ya-box form {gap:12px;margin-top:19px}
+  .ya-back {margin-bottom:12px}
+}

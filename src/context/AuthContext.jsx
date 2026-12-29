@@ -165,8 +165,8 @@ export function AuthProvider({ children }) {
     };
   }, [scheduleUserDataLoad]);
 
-  // Sign Up with Email & Password (Full name, phone, city passed in options.data)
-  const signUp = async ({ email, password, fullName, phone, city }) => {
+  // Sign Up with Email & Password (Full name, phone passed in options.data)
+  const signUp = async ({ email, password, fullName, phone }) => {
     setAuthError(null);
     if (!isSupabaseConfigured) {
       throw new Error('Supabase client is not configured.');
@@ -175,7 +175,6 @@ export function AuthProvider({ children }) {
     const trimmedEmail = email.trim();
     const trimmedName = fullName?.trim() || '';
     const trimmedPhone = phone?.trim() || '';
-    const trimmedCity = city?.trim() || '';
 
     const { data, error } = await supabase.auth.signUp({
       email: trimmedEmail,
@@ -183,8 +182,7 @@ export function AuthProvider({ children }) {
       options: {
         data: {
           full_name: trimmedName,
-          phone: trimmedPhone,
-          city: trimmedCity
+          phone: trimmedPhone
         },
         emailRedirectTo: `${window.location.origin}/#auth-callback`
       }
