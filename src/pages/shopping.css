@@ -82,3 +82,16 @@
 .shop-actions>div>button{padding:0 6px;font-size:14px}
 }
 .shop-shell .font-mono{overflow-wrap:anywhere}
+
+/* Only the main photo determines the gallery height. */
+.shop-thumbnails {
+  align-self: stretch;
+  contain: size;
+  width: 5.5rem;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: #b8ab9b transparent;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .shop-thumbnails { scroll-behavior: smooth; }
+}

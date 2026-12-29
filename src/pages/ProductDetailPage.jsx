@@ -93,6 +93,17 @@ export default function ProductDetailPage({
     trackShopEvent('view_item', [{ ...product, variantId: matchedVariant?.id, price, packageCode, selectedSize, quantity: 1 }]);
   }, [product, matchedVariant, packageCode, selectedSize]);
 
+  const thumbnails = React.useRef(null);
+  useEffect(() => {
+    const rail = thumbnails.current;
+    const active = rail?.children[selectedImage];
+    if (!active || !rail.clientHeight) return;
+    const top = active.offsetTop - 2;
+    const bottom = active.offsetTop + active.offsetHeight + 2;
+    if (top < rail.scrollTop) rail.scrollTop = top;
+    else if (bottom > rail.scrollTop + rail.clientHeight) rail.scrollTop = bottom - rail.clientHeight;
+  }, [selectedImage, product?.id]);
+
   if (!product) return null;
 
   const images = product.gallery && product.gallery.length > 0
@@ -244,16 +255,16 @@ export default function ProductDetailPage({
           {/* Left Column: Edge-to-Edge Tall 2/3 Ratio Product Gallery */}
           <div className="shop-gallery lg:col-span-7 flex flex-col-reverse md:flex-row gap-4 items-start">
             
-            {/* Thumbnail Strip (Left on Desktop, Bottom on Mobile) */}
+            {/* Scrollable desktop thumbnails */}
             {images.length > 1 && (
-              <div className="flex md:flex-col gap-3 w-full md:w-20 shrink-0 overflow-x-auto md:overflow-y-auto scrollbar-none pb-2 md:pb-0">
+              <div ref={thumbnails} className="shop-thumbnails relative flex flex-col gap-3 shrink-0">
                 {images.map((img, idx) => (
                   <button
                     key={idx}
                     aria-label={`Show photo ${idx + 1} of ${images.length}`}
                     aria-pressed={selectedImage === idx}
                     onClick={() => setSelectedImage(idx)}
-                    className={`relative w-16 md:w-20 aspect-[2/3] shrink-0 overflow-hidden bg-[#ebe6e0] transition-all cursor-pointer border ${
+                    className={`relative w-full aspect-[2/3] shrink-0 overflow-hidden bg-[#ebe6e0] transition-all cursor-pointer border ${
                       selectedImage === idx 
                         ? 'border-[#1a1814] ring-1 ring-[#1a1814]' 
                         : 'border-transparent opacity-70 hover:opacity-100'
