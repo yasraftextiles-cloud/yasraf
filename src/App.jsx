@@ -1,3 +1,4 @@
+import { useClubCatalog } from './club/api';
 import { trackShopEvent } from './utils/storeEvents.js';
 import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
 import './App.css';
@@ -64,6 +65,7 @@ const RegisterPage = lazy(() => import('./pages/auth/RegisterPage'));
 const ForgotPasswordPage = lazy(() => import('./pages/auth/ForgotPasswordPage'));
 const ResetPasswordPage = lazy(() => import('./pages/auth/ResetPasswordPage'));
 const AuthCallbackPage = lazy(() => import('./pages/auth/AuthCallbackPage'));
+const Club = lazy(() => import('./club/Club'));
 const AccountPage = lazy(() => import('./pages/account/AccountPage'));
 
 import { updateDocumentSeo, findProductBySlug, getProductSlug, normalizeCollectionSlug, isValidSeoSlug, COLLECTION_SEO_DATA } from './utils/seo';
@@ -91,7 +93,7 @@ function AppContent() {
   const { user, profile, lastMergedUserIdRef } = useAuth();
 
   // Support custom product images updated by user
-  const [products, setProducts] = useState(() => {
+  const [catalog, setProducts] = useState(() => {
     if (isSupabaseConfigured) return [];
     try {
       const savedCustomImages = localStorage.getItem('yasraf_custom_images');
@@ -111,6 +113,7 @@ function AppContent() {
     }
   });
 
+  const products = useClubCatalog(catalog, user?.id);
   // Persistence for Cart & Wishlist
   const [cartItems, setCartItems] = useState(() => {
     try {
@@ -144,7 +147,9 @@ function AppContent() {
   const [selectedBlogPost, setSelectedBlogPost] = useState(null);
   const handleBlogNotFound = useCallback(() => setCurrentPage('404'), []);
   const [accountParams, setAccountParams] = useState({ tab: 'overview', orderId: null });
-  const [redirectAfterLogin, setRedirectAfterLogin] = useState(null);
+  const [redirectAfterLogin, setRedirectAfterLogin] = useState(() =>
+    ['/login', '/register'].includes(location.pathname) && new URLSearchParams(location.search).get('continue') === 'club' ? 'club' : null
+  );
 
   // Modals state
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -489,6 +494,10 @@ function AppContent() {
       const rawHash = window.location.hash.replace(/^#\/?/, '').trim();
       const hash = rawHash.toLowerCase();
 
+      if (['/private-club','/private-club/payment','/account/membership'].includes(pathname)) {
+        setCurrentPage('club');
+        return;
+      }
       // 1. Admin
       if (pathname === '/admin' || pathname.startsWith('/admin/') || hash === 'admin' || hash.startsWith('admin/')) {
         setCurrentPage('admin');
@@ -685,7 +694,10 @@ function AppContent() {
 
     showToast(`Welcome back, ${clientName}!`);
 
-    if (destination === 'checkout') {
+    if (destination === 'club') {
+      window.history.pushState({page:'club'}, '', '/private-club/payment');
+      setCurrentPage('club');
+    } else if (destination === 'checkout') {
       navigateTo('checkout');
     } else {
       // Automatically open the storefront homepage using the existing navigation system
@@ -766,6 +778,7 @@ function AppContent() {
       {/* Main Page Rendering */}
       <main className="flex-1 w-full">
         <Suspense fallback={<div className="min-h-[40vh] flex items-center justify-center text-[#c5a880]"><div className="w-6 h-6 border-2 border-[#c5a880] border-t-transparent rounded-full animate-spin" /></div>}>
+          {currentPage === 'club' && <Club user={user} profile={profile} path={location.pathname.replace(/\/+$/, '')} key={user?.id || 'guest'}/>}
           {currentPage === 'home' && (
             <>
               <EditorialBanner
@@ -1034,7 +1047,7 @@ function AppContent() {
       <Suspense fallback={null}>
         {quickViewProduct && (
           <QuickViewModal
-            product={quickViewProduct}
+            product={products.find(p=>p.id===quickViewProduct.id) || quickViewProduct}
             isOpen={!!quickViewProduct}
             onClose={() => setQuickViewProduct(null)}
             currency={currency}

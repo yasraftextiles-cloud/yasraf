@@ -106,8 +106,9 @@ export default function CheckoutPage({
 
   const shippingFeePKR = shippingForSubtotal(subtotalPKR, itemsToCheckout.length, shippingConfig);
   
-  const discountAmountPKR = isBuyNow ? 0 : (Number(cartCheckoutMeta?.discount) || 0);
-  const giftWrapFeePKR = isBuyNow ? 0 : (Number(cartCheckoutMeta?.giftWrap) || 0);
+  const savings = itemsToCheckout.reduce((sum, item) => sum + (Number(item.clubSaving) || 0) * item.quantity, 0);
+  const discountAmountPKR = isBuyNow || savings ? 0 : (Number(cartCheckoutMeta?.discount) || 0);
+  const giftWrapFeePKR = isBuyNow || savings ? 0 : (Number(cartCheckoutMeta?.giftWrap) || 0);
   const grandTotalPKR = Math.max(0, subtotalPKR - discountAmountPKR + shippingFeePKR + giftWrapFeePKR);
 
   const totalItemCount = itemsToCheckout.reduce((acc, i) => acc + Math.max(1, parseInt(i?.quantity, 10) || 1), 0);
@@ -584,6 +585,7 @@ export default function CheckoutPage({
                         </span>
                       </div>
 
+                      {savings > 0 && <p>Private Club savings included · {currSymbol} {Math.round(savings*currRate).toLocaleString()}</p>}
                       {discountAmountPKR > 0 && (
                         <div className="flex justify-between text-[#1d4838]">
                           <span>Voucher Discount</span>

@@ -41,3 +41,15 @@ test('2PC and 3PC remain separate cart rows and share size/color inventory', () 
   const invalid = revalidateCartItems([{...line,packageCode:'4pc'}],[cheap]).validatedItems[0];
   assert.equal(invalid.isUnavailable,true);
 });
+
+test('club cap recalculates merged cart lines and expires without changing selection', () => {
+  const line = {id:fancy.id,variantId:'v2',selectedSize:'M',selectedColor:'Blue',quantity:1,price:1,packageCode:'3pc'};
+  const member = {...fancy,clubPrice:4299};
+  const priced = revalidateCartItems([line],[member]).validatedItems[0];
+  assert.deepEqual([priced.price,priced.clubSaving,priced.selectedSize,priced.color,priced.quantity],[4299,300,'M','Blue',1]);
+  assert.equal(getPackagePrice(member,member.variants[0],'2pc'),4199);
+  const expired = revalidateCartItems([priced],[fancy]).validatedItems[0];
+  assert.equal(expired.price,4599);
+  assert.equal(expired.clubSaving,0);
+  assert.equal(formatCartItemsForRpc([priced])[0].price,undefined);
+});

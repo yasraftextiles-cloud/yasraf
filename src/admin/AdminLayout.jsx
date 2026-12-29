@@ -24,6 +24,7 @@ export default function AdminLayout({
 
   const navigationItems = [
     { id: 'products', label: 'Products & Catalog', icon: Package, count: null },
+    { id: 'club', label: 'Private Club', icon: ShoppingBag, count: null },
     { id: 'orders', label: 'Orders & Line Items', icon: ShoppingBag, count: null },
     { id: 'collections', label: 'Collections', icon: Layers, count: null },
     { 

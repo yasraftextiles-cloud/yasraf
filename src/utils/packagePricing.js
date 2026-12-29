@@ -27,7 +27,8 @@ export function getPackagePrice(product = {}, variant = null, requested) {
   if (!code) return null;
   const base = variant ? Number(variant.price) : getVariantDisplayPrice(product, null);
   const price = base - (isDiscountedPackage(product, code) ? getTwoPieceDiscount(product) : 0);
-  return Number.isFinite(price) && price > 0 ? price : null;
+  if (!Number.isFinite(price) || price <= 0) return null;
+  return product.clubPrice > 0 ? Math.min(product.clubPrice, price) : price;
 }
 
 export function packageLabel(code) {

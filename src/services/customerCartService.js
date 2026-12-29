@@ -375,6 +375,7 @@ export function revalidateCartItems(items = [], catalogProducts = []) {
 
       // Exact matched variant exists in catalog
       const currentPrice = getPackagePrice(liveProd, matchedVariant, packageCode);
+      const retail = getPackagePrice({...liveProd, clubPrice: null}, matchedVariant, packageCode);
       if (currentPrice === null) {
         notices.push(`The selected package for "${liveProd.title}" has no valid price.`);
         validatedItems.push({ ...item, productId: liveProd.id, title: liveProd.title, isUnavailable: true, isOutOfStock: false, availableStock: 0 });
@@ -428,7 +429,8 @@ export function revalidateCartItems(items = [], catalogProducts = []) {
         packageCode,
         sku: matchedVariant.sku || liveProd.sku || item.sku || undefined,
         price: currentPrice,
-        originalPrice: isDiscountedPackage(liveProd, packageCode) ? null : liveProd.originalPrice,
+        clubSaving: retail - currentPrice,
+        originalPrice: retail > currentPrice ? retail : isDiscountedPackage(liveProd, packageCode) ? null : liveProd.originalPrice,
         selectedSize: matchedVariant.size,
         size: matchedVariant.size,
         selectedColor: matchedVariant.color ? { name: matchedVariant.color } : null,

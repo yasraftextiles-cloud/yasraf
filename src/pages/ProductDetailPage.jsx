@@ -114,9 +114,11 @@ export default function ProductDetailPage({
   const displayPrice = getPackagePrice(product, matchedVariant, packageCode) ?? 0;
   const inStock = Boolean(matchedVariant && Number(matchedVariant.stock)>0 && displayPrice);
   const convertedPrice = Math.round(displayPrice * curr.rate).toLocaleString();
-  const convertedOriginal = !isDiscountedPackage(product, packageCode) && Number(product.originalPrice) > displayPrice
+  const regular = product.clubPrice ? getPackagePrice({...product, clubPrice:null}, matchedVariant, packageCode) : displayPrice;
+  const clubSaving = regular - displayPrice;
+  const convertedOriginal = clubSaving > 0 ? Math.round(regular * curr.rate).toLocaleString() : !isDiscountedPackage(product, packageCode) && Number(product.originalPrice) > displayPrice
     ? Math.round(product.originalPrice * curr.rate).toLocaleString() : null;
-  const discountPercent = convertedOriginal
+  const discountPercent = !clubSaving && convertedOriginal
     ? Math.round(((product.originalPrice - displayPrice) / product.originalPrice) * 100) : 0;
   const facts = getPublicProductFacts(product, packageCode);
   const guideLinks = getProductGuideLinks(product);
@@ -352,7 +354,8 @@ export default function ProductDetailPage({
                 <span className="text-xl sm:text-2xl font-normal text-[#1a1814]">
                   {curr.symbol === 'Rs.' ? 'Rs. ' : curr.symbol}{convertedPrice}
                 </span>
-                {convertedOriginal && (
+                {clubSaving > 0 && <span className="text-xs text-[#245243]">Private Club · Save {curr.symbol} {Math.round(clubSaving * curr.rate).toLocaleString()}</span>}
+              {convertedOriginal && (
                   <span className="text-sm sm:text-base text-[#8c867f] line-through font-light">
                     {curr.symbol === 'Rs.' ? 'Rs. ' : curr.symbol}{convertedOriginal}
                   </span>

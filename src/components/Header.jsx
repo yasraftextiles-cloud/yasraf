@@ -157,6 +157,7 @@ export default function Header({
               >
                 Journal
               </a>
+              <a href="/private-club" className="nav-link text-[11px] uppercase whitespace-nowrap tracking-wider">Private Club</a>
             </nav>
 
             {/* Mobile Center Brand */}
@@ -365,6 +366,7 @@ export default function Header({
                 The Atelier Journal
               </a>
 
+              <a href="/private-club" className="block text-[13px] uppercase tracking-wider">Private Club</a>
               {/* Client Account Section in Mobile Menu */}
               <div className="pt-4 border-t border-gray-100 space-y-3">
                 <div className="text-[11px] font-bold tracking-[0.16em] uppercase text-[#6b655e]">

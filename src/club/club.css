@@ -1,0 +1,136 @@
+.ypc {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: clamp(16px, 4vw, 48px);
+  font: 14px/1.65 var(--font-family-primary, sans-serif);
+  color: #29251f;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.ypc * {
+  min-width: 0;
+}
+.ypc h1,
+.ypc h2,
+.ypc h3 {
+  font-family: var(--font-family-editorial, serif);
+  font-weight: 400;
+  line-height: 1.16;
+  margin: 12px 0;
+}
+.ypc h1 {
+  font-size: clamp(32px, 5vw, 64px);
+}
+.ypc h2 {
+  font-size: clamp(23px, 3vw, 32px);
+}
+.ypc h3 {
+  font-size: 21px;
+}
+.ypc section,
+.ypc article,
+.ypc details {
+  padding: clamp(15px, 3vw, 30px);
+  border: 1px solid #e7e1d8;
+  border-radius: 14px;
+  margin: 14px 0;
+  background: #fbf9f5;
+}
+.ypc .card {
+  background: #191917;
+  color: #fffaf0;
+  padding: clamp(24px, 5vw, 60px);
+}
+.ypc small {
+  display: block;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+.ypc .cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 198px), 1fr));
+  gap: 12px;
+}
+.ypc a,
+.ypc summary {
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.ypc nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px;
+}
+.ypc button,
+.ypc .cta {
+  display: inline-flex;
+  justify-content: center;
+  padding: 11px 17px;
+  background: #191917;
+  color: white;
+  border-radius: 9px;
+  margin: 10px 8px 4px 0;
+  cursor: pointer;
+  text-decoration: none;
+  max-width: 100%;
+  align-items: center;
+  line-height: 1.5;
+  text-align: center;
+}
+.ypc .card .cta {
+  background: #fffaf0;
+  color: #191917;
+}
+.ypc button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.ypc label {
+  display: block;
+  margin: 10px 0;
+  font-size: 13px;
+  font-weight: 500;
+}
+.ypc input:not([type="checkbox"]),
+.ypc select,
+.ypc textarea {
+  display: block;
+  border-radius: 8px;
+  border: 1px solid #d7d1c7;
+  background: white;
+  width: 100%;
+  padding: 11px;
+  margin-top: 4px;
+  font-size: 16px;
+  color: #191917;
+}
+.ypc input[type="checkbox"] {
+  accent-color: #191917;
+  margin-right: 8px;
+}
+.ypc [role="alert"] {
+  color: #942d1f;
+  background: #fff3ed;
+  padding: 10px;
+}
+.ypc p {
+  margin: 8px 0;
+}
+.ypc strong {
+  font-weight: 600;
+}
+.ypc.compact {
+  padding: 0;
+  margin: 0;
+}
+.ypc .row {
+  border-bottom: 1px solid #ded8cf;
+  padding: 11px 0;
+}
+.ypc input::file-selector-button {
+  margin-right: 10px;
+  cursor: pointer;
+  text-decoration: underline;
+}

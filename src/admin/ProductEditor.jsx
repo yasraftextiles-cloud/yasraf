@@ -1,3 +1,4 @@
+import { Price } from '../club/Price';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { 
   ArrowLeft, Upload, Trash2, MoveLeft, MoveRight, 
@@ -24,6 +25,7 @@ export default function ProductEditor({
   onCancel 
 }) {
   const isEditing = Boolean(product && product.id);
+  const clubPrice = useRef(null);
   const editor = useRef(null);
 
   const scrollWorkspace = (top = 0) => {
@@ -711,7 +713,7 @@ export default function ProductEditor({
         // Keep existing Instagram metadata for rollback without using it in the storefront.
         payload.product_instagram_url = product?.product_instagram_url || null;
       }
-      const result = await saveProduct(payload);
+      const result = await saveProduct(payload, clubPrice.current?.prepare());
 
       setIsPublished(targetPublishState);
       setIsDirty(false);
@@ -1438,6 +1440,7 @@ export default function ProductEditor({
 
           </div>
 
+          <Price ref={clubPrice} id={product?.id} retail={price} onDirty={()=>setIsDirty(true)} />
           {/* Section E: Variants & Stock Inventory Matrix */}
           <div id="size-inventory" className="bg-white border border-[#ebe6e0] p-6 shadow-2xs space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#ebe6e0] pb-3">

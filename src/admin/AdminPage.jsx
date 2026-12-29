@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { getAdminProducts, checkIsAdmin } from '../services/supabaseService.js';
 import AdminLogin from './AdminLogin.jsx';
+import AdminClub from '../club/AdminClub';
 import AdminLayout from './AdminLayout.jsx';
 import AdminDashboard from './AdminDashboard.jsx';
 import ProductEditor from './ProductEditor.jsx';
@@ -14,6 +15,7 @@ import { Loader2 } from 'lucide-react';
 
 const ADMIN_ROUTES = {
   products: '/admin/products',
+  club: '/admin/private-club',
   orders: '/admin/orders',
   collections: '/admin/collections',
   blog: '/admin/blog',
@@ -227,6 +229,7 @@ export default function AdminPage({ onBackToStore }) {
       onViewStore={onBackToStore}
       onOpenOrder={handleOpenOrder}
     >
+      {currentTab === 'club' && <AdminClub products={products} />}
       {/* Tab: Products */}
       {currentTab === 'products' && (
         <>

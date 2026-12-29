@@ -112,8 +112,9 @@ export default function CartDrawer({
   const isFreeShipping = subtotalPKR >= freeShippingThresholdPKR;
   const amountNeededForFree = Math.max(0, freeShippingThresholdPKR - subtotalPKR);
   const shippingFeePKR = shippingForSubtotal(subtotalPKR, safeCartItems.length, shippingConfig);
-  const giftWrapFeePKR = giftWrap && safeCartItems.length > 0 ? 350 : 0;
-  const discountAmountPKR = Math.round(subtotalPKR * (Number(appliedDiscount) || 0));
+  const savings = safeCartItems.reduce((sum, item) => sum + (Number(item.clubSaving) || 0) * item.quantity, 0);
+  const giftWrapFeePKR = !savings && giftWrap && safeCartItems.length > 0 ? 350 : 0;
+  const discountAmountPKR = savings ? 0 : Math.round(subtotalPKR * (Number(appliedDiscount) || 0));
   const grandTotalPKR = Math.max(0, subtotalPKR - discountAmountPKR + shippingFeePKR + giftWrapFeePKR);
 
   // Total items calculation with accurate pluralization
@@ -336,7 +337,8 @@ export default function CartDrawer({
               </div>
 
               {/* Options Section: Voucher & Gift Box */}
-              <div className="cart-options-section">
+              {savings > 0 && <p className="py-3">Private Club · Saved {currSymbol} {Math.round(savings*currRate).toLocaleString()}. Vouchers cannot be combined.</p>}
+              <div className="cart-options-section" hidden={savings > 0} style={savings ? {display:'none'} : undefined}>
                 
                 {/* Voucher Input */}
                 <form onSubmit={handleApplyPromo} className="cart-voucher-form">
@@ -401,7 +403,7 @@ export default function CartDrawer({
                   </span>
                 </div>
 
-                {appliedDiscount > 0 && (
+                {discountAmountPKR > 0 && (
                   <div className="cart-price-row savings">
                     <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
                       <Sparkles size={11} aria-hidden="true" /> Voucher Savings
@@ -423,7 +425,7 @@ export default function CartDrawer({
                   </span>
                 </div>
 
-                {giftWrap && (
+                {giftWrapFeePKR > 0 && (
                   <div className="cart-price-row">
                     <span>Gift Packaging</span>
                     <span className="cart-price-val">

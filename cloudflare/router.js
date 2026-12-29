@@ -7,7 +7,7 @@ const aliases = new Map([
   ['/google-shopping.xml', 'feed'], ['/.netlify/functions/google-shopping', 'feed'],
   ['/.netlify/functions/seo-page', 'seo'],
 ]);
-const utility = /^\/(?:admin(?:\/.*)?|login|register|forgot-password|reset-password|auth-callback|auth\/callback|account(?:\/.*)?|checkout)$/i;
+const utility = /^\/(?:admin(?:\/.*)?|private-club(?:\/payment)?|login|register|forgot-password|reset-password|auth-callback|auth\/callback|account(?:\/.*)?|checkout)$/i;
 const seo = /^\/(?:about|contact|shipping|faq|blog|collections|(?:products|product|blog|collections)\/[^/]+)$/i;
 const hasExtension = /\.[a-z0-9]{1,12}$/i;
 const isRead = request => ['GET', 'HEAD'].includes(request.method);

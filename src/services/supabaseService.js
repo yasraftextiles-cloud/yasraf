@@ -84,7 +84,7 @@ export async function getAdminProducts() {
 /**
  * Save product with variants atomically using RPC, with resilient client-side fallback
  */
-export async function saveProduct(productData) {
+export async function saveProduct(productData, clubPricing = null) {
   if (!isSupabaseConfigured) {
     throw new Error('Supabase is not configured.');
   }
@@ -118,6 +118,13 @@ export async function saveProduct(productData) {
       return { ...variant, price: value };
     });
     productData = { ...productData, variants: rpcPayload.variants };
+  }
+
+  if (clubPricing) {
+    const { data, error } = await supabase.rpc('club_save_product', { payload: rpcPayload, pricing: clubPricing });
+    if (error) throw error;
+    if (!data?.success) throw new Error('Could not save club pricing.');
+    return data;
   }
 
   // Media and product changes must commit together; the legacy fallback cannot do that.

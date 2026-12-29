@@ -9,12 +9,14 @@ export default function ProductCard({
   onQuickView
 }) {
   const curr = CURRENCIES[currency] || CURRENCIES.PKR;
-  const convertedPrice = Math.round(product.price * curr.rate).toLocaleString();
+  const price = Math.min(product.price, product.clubPrice || product.price);
+  const convertedPrice = Math.round(price * curr.rate).toLocaleString();
 
-  const discountPercent = product.originalPrice 
+  const discountPercent = price === product.price && product.originalPrice
     ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100) 
     : 0;
 
+  const saving = price < product.price && <span className="block text-[11px]"><s>{curr.symbol} {Math.round(product.price * curr.rate).toLocaleString()}</s> · Club saving {curr.symbol} {Math.round((product.price-price)*curr.rate).toLocaleString()}</span>;
   const displayName = designName(product);
   const productSlug = getProductSlug(product);
 
@@ -70,7 +72,7 @@ export default function ProductCard({
             style={{ fontFamily: 'var(--font-family-primary)' }}
           >
             <span className="font-normal text-[#1a1814]">
-              {curr.symbol === 'Rs.' ? 'Rs.' : curr.symbol}{convertedPrice}
+              {curr.symbol === 'Rs.' ? 'Rs.' : curr.symbol}{convertedPrice}{saving}
             </span>
             {discountPercent > 0 && (
               <span className="text-[11px] font-medium tracking-[0.1em] uppercase text-[#a4574b]">
@@ -102,7 +104,7 @@ export default function ProductCard({
           style={{ fontFamily: 'var(--font-family-primary)' }}
         >
           <span className="font-normal text-[#1a1814]">
-            {curr.symbol === 'Rs.' ? 'Rs. ' : curr.symbol}{convertedPrice}
+            {curr.symbol === 'Rs.' ? 'Rs. ' : curr.symbol}{convertedPrice}{saving}
           </span>
           {discountPercent > 0 && (
             <span className="text-[10px] font-medium tracking-wide uppercase text-[#a4574b]">

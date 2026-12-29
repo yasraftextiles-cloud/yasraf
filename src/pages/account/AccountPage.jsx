@@ -414,6 +414,7 @@ export default function AccountPage({
         <div className="account-layout">
           {/* Navigation Sidebar */}
           <aside className="account-nav">
+            <a href="/account/membership" className="account-nav-item"><User size={16}/> My Membership</a>
             <button
               type="button"
               onClick={() => handleSelectTab('overview')}

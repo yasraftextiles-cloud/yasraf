@@ -59,11 +59,13 @@ export default function QuickViewModal({
   const displayPrice = getPackagePrice(product, matchedVariant, packageCode) ?? 0;
   const inStock = Boolean(matchedVariant && Number(matchedVariant.stock)>0 && displayPrice);
   const convertedPrice = Math.round(displayPrice * curr.rate).toLocaleString();
-  const convertedOriginal = !isDiscountedPackage(product, packageCode) && Number(product.originalPrice) > displayPrice
+  const regular = product.clubPrice ? getPackagePrice({...product, clubPrice:null}, matchedVariant, packageCode) : displayPrice;
+  const clubSaving = regular - displayPrice;
+  const convertedOriginal = clubSaving > 0 ? Math.round(regular * curr.rate).toLocaleString() : !isDiscountedPackage(product, packageCode) && Number(product.originalPrice) > displayPrice
     ? Math.round(product.originalPrice * curr.rate).toLocaleString() 
     : null;
 
-  const discountPercent = convertedOriginal
+  const discountPercent = !clubSaving && convertedOriginal
     ? Math.round(((product.originalPrice - displayPrice) / product.originalPrice) * 100)
     : null;
 
@@ -291,6 +293,7 @@ export default function QuickViewModal({
                 {curr.symbol} {convertedPrice}
               </span>
 
+              {clubSaving > 0 && <span className="text-xs text-[#245243]">Private Club · Save {curr.symbol} {Math.round(clubSaving * curr.rate).toLocaleString()}</span>}
               {convertedOriginal && (
                 <span style={{
                   fontSize: '1rem',
