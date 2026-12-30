@@ -20,6 +20,28 @@ import { updateDocumentSeo } from '../utils/seo.js';
 import { getPublicProductFacts, productImageAlt } from '../utils/publicProductFacts.js';
 import { getRelatedStyles, getProductGuideLinks, hasMultiplePackageOptions, PACKAGE_PRICE_NOTICE } from '../utils/catalogDiscovery.js';
 
+// Match stable upload names so rearranging the gallery cannot select a size chart.
+const colourPhotos = {
+  'zarvella-noir': {
+    black: ['1797838778574_', '1797838782292_'],
+    red: ['1798551771807_', '1798551769881_', '1798551771138_'],
+  },
+};
+
+function colourPhoto(product, colour) {
+  const key = colour?.name?.trim().toLowerCase();
+  const names = colourPhotos[product?.slug]?.[key === 'maroon' ? 'red' : key];
+  for (const prefix of names || []) {
+    const index = product.gallery?.findIndex(url => url.split('/').pop().startsWith(prefix));
+    if (index >= 0) return index;
+  }
+  return -1;
+}
+
+function colourLabel(product, colour) {
+  return product.slug === 'zarvella-noir' && colour.name.toLowerCase() === 'red' ? 'Maroon' : colour.name;
+}
+
 export default function ProductDetailPage({
   product,
   allProducts = [],
@@ -44,11 +66,12 @@ export default function ProductDetailPage({
     observer.observe(buyButton.current);
     return () => observer.disconnect();
   }, [product?.id]);
-  const [selectedImage, setSelectedImage] = useState(0);
+  const galleryPhoto = React.useRef(null);
   const initialSelection = getProductSelection(product || {}, window.location.search);
   const [selectedSize, setSelectedSize] = useState(initialSelection.variant?.size || product?.sizes?.[0] || 'M');
   const colorForVariant = variant => product?.colors?.find(c => c.name?.toLowerCase() === variant?.color?.toLowerCase()) || product?.colors?.[0] || { name: 'Original', hex: '#d4c5b9' };
   const [selectedColor, setSelectedColor] = useState(colorForVariant(initialSelection.variant));
+  const [selectedImage, setSelectedImage] = useState(() => Math.max(0, colourPhoto(product, selectedColor)));
   const [selectedPackage, setSelectedPackage] = useState(initialSelection.packageCode);
   const [quantity, setQuantity] = useState(1);
   const [openAccordion, setOpenAccordion] = useState('details');
@@ -58,13 +81,27 @@ export default function ProductDetailPage({
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     if (product) {
-      setSelectedImage(0);
+
       const selection = getProductSelection(product, window.location.search);
       setSelectedSize(selection.variant?.size || product.sizes?.[0] || 'M');
-      setSelectedColor(colorForVariant(selection.variant));
+      const colour = colorForVariant(selection.variant);
+      setSelectedImage(Math.max(0, colourPhoto(product, colour)));
+      setSelectedColor(colour);
       setSelectedPackage(selection.packageCode);
       setQuantity(1);
       setValidationError(null);
+    }
+  }, [product]);
+
+  useEffect(() => {
+    if (!colourPhotos[product?.slug] || navigator.connection?.saveData) return;
+    for (const colour of product.colors || []) {
+      const index = colourPhoto(product, colour);
+      if (index >= 0 && index !== selectedImage) {
+        const preview = new Image();
+        preview.fetchPriority = 'low';
+        preview.src = product.gallery[index];
+      }
     }
   }, [product]);
 
@@ -298,6 +335,12 @@ export default function ProductDetailPage({
                   <button aria-label="Next photo" onClick={()=>setSelectedImage(i=>(i+1)%images.length)}><ChevronRight size={18}/></button>
                 </div>}
                 <img 
+                  ref={galleryPhoto}
+                  onLoad={event => {
+                    if (colourPhotos[product.slug] && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                      event.currentTarget.animate?.([{opacity: 0.65}, {opacity: 1}], {duration: 260, easing: 'ease-out'});
+                    }
+                  }}
                   src={images[selectedImage] || product.image} 
                   alt={productImageAlt(product, selectedImage)}
                   className="w-full h-full object-cover object-[center_18%] transition-transform duration-700 ease-out group-hover:scale-105"
@@ -388,13 +431,21 @@ export default function ProductDetailPage({
             {product.colors && product.colors.length > 0 && (
               <div>
                 <div className="flex justify-between items-center text-[11.5px] uppercase tracking-[0.14em] font-medium text-[#67615c] mb-2">
-                  <span>Color: <strong className="text-[#1a1814]">{selectedColor?.name || product.colors[0].name}</strong></span>
+                  <span>Color: <strong className="text-[#1a1814]">{colourLabel(product, selectedColor || product.colors[0])}</strong></span>
                 </div>
                 <div className="flex gap-2.5">
                   {product.colors.map((c) => (
                     <button
                       key={c.name}
                       onClick={() => {
+                        const photo = colourPhoto(product, c);
+                        if (photo >= 0) {
+                          setSelectedImage(photo);
+                          const image = galleryPhoto.current;
+                          if (image && image.getBoundingClientRect().bottom < 180) {
+                            image.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+                          }
+                        }
                         setSelectedColor(c);
                         selectOption(selectedSize, c, packageCode);
                       }}
@@ -404,7 +455,9 @@ export default function ProductDetailPage({
                           : 'border-neutral-300 hover:scale-105'
                       }`}
                       style={{ backgroundColor: c.hex }}
-                      title={c.name}
+                      title={colourLabel(product, c)}
+                      aria-label={colourLabel(product, c)}
+                      aria-pressed={selectedColor?.name === c.name}
                     />
                   ))}
                 </div>
