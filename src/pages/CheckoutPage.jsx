@@ -51,6 +51,7 @@ export default function CheckoutPage({
     phone: '',
     address: '',
     city: '',
+    email: null,
     notes: ''
   });
 
@@ -158,6 +159,10 @@ export default function CheckoutPage({
     } else if (formData.phone.trim().replace(/\D/g, '').length < 8) {
       errors.phone = 'Please enter a valid contact number';
     }
+    const email = (formData.email ?? user?.email ?? '').trim();
+    if (email && (email.length > 254 || !/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(email))) {
+      errors.email = 'Enter a valid email address or leave it blank.';
+    }
     if (!formData.address.trim()) {
       errors.address = 'Please enter your delivery street address';
     }
@@ -205,7 +210,7 @@ export default function CheckoutPage({
         city: formData.city.trim(),
         province: provinceInferred,
         notes: formData.notes?.trim() || null,
-        email: user?.email || null
+        email: (formData.email ?? user?.email ?? '').trim() || null
       };
 
       const result = await createOrder({
@@ -519,12 +524,13 @@ export default function CheckoutPage({
                   {[
                     ['fullName','Full name','name'],
                     ['phone','Mobile or WhatsApp number','tel'],
+                    ['email','Email for order confirmation (optional)','email'],
                     ['address','House no., street and area','street-address'],
                     ['city','City','address-level2']
                   ].map(([key,label,auto])=>
                     <div key={key}>
-                      <input name={key} required aria-label={label} placeholder={label} autoComplete={auto}
-                        type={key==='phone'?'tel':'text'} value={formData[key]} onChange={handleInputChange}
+                      <input name={key} required={key!=='email'} aria-label={label} placeholder={label} autoComplete={auto}
+                        type={key==='phone'?'tel':key==='email'?'email':'text'} value={formData[key] ?? user?.email ?? ''} onChange={handleInputChange}
                         aria-invalid={!!fieldErrors[key]} aria-describedby={fieldErrors[key]?key+'-error':undefined}/>
                       {fieldErrors[key] && <small id={key+'-error'}>{fieldErrors[key]}</small>}
                     </div>)}

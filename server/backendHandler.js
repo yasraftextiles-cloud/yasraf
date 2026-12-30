@@ -150,6 +150,10 @@ export async function handleCheckout(payload, remoteIp, authHeader = null, optio
   }
 
   const fullName = typeof customer.fullName === 'string' ? customer.fullName.trim() : '';
+  const email = typeof customer.email === 'string' ? customer.email.trim() : '';
+  if (email && (email.length > 254 || !/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(email))) {
+    return { status: 400, data: { success: false, error: 'Enter a valid email address or leave it blank.' } };
+  }
   const phone = typeof customer.phone === 'string' ? customer.phone.trim() : '';
   const address = typeof customer.address === 'string' ? customer.address.trim() : '';
   const city = typeof customer.city === 'string' ? customer.city.trim() : '';
@@ -240,6 +244,7 @@ export async function handleCheckout(payload, remoteIp, authHeader = null, optio
     ...payload,
     customer: {
       ...payload.customer,
+      email: email || null,
       province
     },
     client_ip: remoteIp,
@@ -281,7 +286,7 @@ export async function handleCheckout(payload, remoteIp, authHeader = null, optio
       };
     }
 
-    // Trigger Admin Email Notification asynchronously (does not block checkout response)
+    // Trigger order notifications asynchronously (does not block checkout response)
     try {
       const notification = Promise.resolve().then(async () => {
         const sendOrderNotificationEmail = options.notify || (await import('./emailService.js')).sendOrderNotificationEmail;
@@ -295,7 +300,7 @@ export async function handleCheckout(payload, remoteIp, authHeader = null, optio
         return sendOrderNotificationEmail({
           order_id: data.order_id,
           order_number: data.order_number || data.order_id,
-          customer: payload.customer,
+          customer: securePayload.customer,
           items: orderLines,
           subtotal: data.subtotal,
           shipping_fee: data.shipping_fee,

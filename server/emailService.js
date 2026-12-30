@@ -1,12 +1,8 @@
 /**
  * Transactional Email Service for YASRAF Textiles
- * Sends beautiful, responsive HTML order notifications to admin (yasraftextiles@gmail.com)
- * Uses Resend API via native fetch (zero extra dependencies).
- * Secrets: RESEND_API_KEY configured in Netlify / server environment.
  */
 
 const ADMIN_EMAIL = 'yasraftextiles@gmail.com';
-const FALLBACK_FROM = 'YASRAF Orders <onboarding@resend.dev>';
 
 /**
  * Format currency in Pakistani Rupees
@@ -192,85 +188,63 @@ function generateOrderEmailHtml({ orderNumber, orderId, customer, items, subtota
   `;
 }
 
-/**
- * Dispatch order notification email to yasraftextiles@gmail.com
- * Never throws — guarantees checkout flow is never blocked.
- */
-export async function sendOrderNotificationEmail(orderData, { env = process.env } = {}) {
-  const DEFAULT_FROM = env.ORDER_EMAIL_FROM || 'YASRAF Atelier <orders@yasraftextiles.com>';
-  const apiKey = env.RESEND_API_KEY;
-  const orderNumber = orderData.order_number || orderData.order_id || 'YAS-ORDER';
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, c => ({
+    '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+  })[c]);
+}
 
-  if (!apiKey) {
-    console.info(`[Email Service] RESEND_API_KEY not configured. To send live email notifications to ${ADMIN_EMAIL}, set RESEND_API_KEY in your Netlify Environment Variables. Order #${orderNumber} processed.`);
-    return {
-      success: false,
-      skipped: true,
-      reason: 'RESEND_API_KEY environment variable not configured'
-    };
+function receipt(order) {
+  const lines = order.items.map(item => {
+    const details = [item.package_code?.toUpperCase(), item.size, item.color].filter(Boolean).join(' · ');
+    return `<p style="border-bottom:1px solid #eee;padding:12px 0">${item.quantity} × ${item.title}<br>
+      <small>${details}</small><br>${formatPKR(item.line_total ?? item.unit_price * item.quantity)}</p>`;
+  }).join('');
+  return `<div style="max-width:520px;margin:auto;font:16px/1.6 Arial,sans-serif;color:#19362e;padding:24px">
+    <p style="letter-spacing:4px">YASRAF</p>
+    <h1 style="font:30px Georgia,serif">Thank you for your order!</h1>
+    <p>We’ve received your order <strong>#${order.orderNumber}</strong>. Please keep this number for your records.</p>
+    ${lines}
+    <p>Subtotal &nbsp; ${formatPKR(order.subtotal)}<br>Delivery &nbsp; ${formatPKR(order.shippingFee)}</p>
+    <p><strong>Total due on delivery &nbsp; ${formatPKR(order.total)}</strong></p>
+    <p>No advance payment is needed. We usually dispatch within 1–2 days.</p>
+    <p>Questions? Reply to this email with your order number.</p>
+    <p>With love,<br>Yasraf Textiles</p></div>`;
+}
+
+export async function sendOrderNotificationEmail(data, {env = process.env, request = fetch} = {}) {
+  if (!env.RESEND_API_KEY?.trim()) {
+    console.warn('Order notifications unavailable: missing RESEND_API_KEY');
+    return {success:false};
   }
-
-  try {
-    const html = generateOrderEmailHtml({
-      orderNumber,
-      orderId: orderData.order_id,
-      customer: orderData.customer || {},
-      items: orderData.items || [],
-      subtotal: orderData.subtotal || 0,
-      shippingFee: orderData.shipping_fee || 0,
-      total: orderData.total || 0,
-      paymentMethod: orderData.paymentMethod || 'cod',
-      orderDate: orderData.created_at || new Date().toISOString()
-    });
-
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${apiKey.trim()}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        from: DEFAULT_FROM.includes('@') ? DEFAULT_FROM : FALLBACK_FROM,
-        to: [ADMIN_EMAIL],
-        subject: `New YASRAF Order — ${orderNumber}`,
-        html: html
-      })
-    });
-
-    const result = await res.json();
-
-    if (!res.ok) {
-      // If custom domain is not yet verified in Resend, retry with onboarding fallback
-      if (res.status === 403 && !DEFAULT_FROM.includes('onboarding@resend.dev')) {
-        console.warn('[Email Service] Domain not verified, retrying with onboarding@resend.dev...');
-        const retryRes = await fetch('https://api.resend.com/emails', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${apiKey.trim()}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            from: FALLBACK_FROM,
-            to: [ADMIN_EMAIL],
-            subject: `New YASRAF Order — ${orderNumber}`,
-            html: html
-          })
-        });
-        const retryResult = await retryRes.json();
-        if (retryRes.ok) {
-          console.info(`[Email Service] Notification sent successfully for Order #${orderNumber} to ${ADMIN_EMAIL} (id: ${retryResult.id})`);
-          return { success: true, id: retryResult.id };
-        }
-      }
-
-      console.warn('[Email Service] Resend API error:', result);
-      return { success: false, error: result };
+  const clean = obj => Object.fromEntries(Object.entries(obj).map(([key,value]) =>
+    [key, typeof value === 'number' || value == null ? value : escapeHtml(value)]));
+  const order = {
+    orderNumber: escapeHtml(data.order_number || data.order_id),
+    orderId: escapeHtml(data.order_id), customer: clean(data.customer),
+    items: (data.items || []).map(clean), subtotal:data.subtotal,
+    shippingFee:data.shipping_fee, total:data.total, paymentMethod:'cod',
+    orderDate:data.created_at || new Date().toISOString()
+  };
+  async function send(role, to, subject, html) {
+    try {
+      const res = await request('https://api.resend.com/emails', {
+        method:'POST',
+        headers:{Authorization:'Bearer '+env.RESEND_API_KEY.trim(), 'Content-Type':'application/json',
+          'Idempotency-Key':'yasraf/'+data.order_id+'/'+role},
+        body:JSON.stringify({from:env.ORDER_EMAIL_FROM || 'Yasraf Textiles <orders@yasraftextiles.com>',
+          to:[to], reply_to:ADMIN_EMAIL, subject, html})
+      });
+      if (!res.ok) console.warn('Order email rejected',role,res.status);
+      return res.ok;
+    } catch {
+      console.warn('Order email request failed',role);
+      return false;
     }
-
-    console.info(`[Email Service] Notification sent successfully for Order #${orderNumber} to ${ADMIN_EMAIL} (id: ${result.id})`);
-    return { success: true, id: result.id };
-  } catch (err) {
-    console.error('[Email Service] Exception sending order notification:', err.message);
-    return { success: false, error: err.message };
   }
+  const jobs = [send('admin', ADMIN_EMAIL, 'New YASRAF Order — '+order.orderNumber, generateOrderEmailHtml(order))];
+  if (data.customer.email) jobs.push(send('customer', data.customer.email,
+    'Thank you for your Yasraf order — '+order.orderNumber, receipt(order)));
+  const [admin,customer] = await Promise.all(jobs);
+  return {success:admin && customer !== false,admin,customer};
 }
