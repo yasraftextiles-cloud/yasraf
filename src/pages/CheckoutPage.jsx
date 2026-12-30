@@ -63,8 +63,10 @@ export default function CheckoutPage({
 
   const idempotencyKeyRef = useRef(null);
 
+  const edited = useRef(new Set());
   // Pre-fill from user profile and default saved address if authenticated
   useEffect(() => {
+    if (edited.current.size) return;
     idempotencyKeyRef.current = null;
     if (defaultAddress) {
       setSelectedAddressId(defaultAddress.id);
@@ -114,6 +116,7 @@ export default function CheckoutPage({
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
+    edited.current.add(name);
     setFormData((prev) => ({ ...prev, [name]: value }));
     if (fieldErrors[name]) {
       setFieldErrors((prev) => ({ ...prev, [name]: null }));
@@ -123,6 +126,7 @@ export default function CheckoutPage({
   };
 
   const handleSelectSavedAddress = (addr) => {
+    edited.current.add("address");
     setSelectedAddressId(addr.id);
     idempotencyKeyRef.current = null;
     setFormData((prev) => ({
@@ -265,7 +269,10 @@ export default function CheckoutPage({
 
   const money = amount => currSymbol+' '+Math.round(amount*currRate).toLocaleString('en-PK');
   useEffect(()=>{
-    if(errorMessage) document.querySelector('.shop-checkout [aria-invalid="true"], .shop-checkout .order-error')?.focus();
+    if (!errorMessage) return;
+    const target = document.querySelector('.shop-checkout [aria-invalid="true"], .shop-checkout .order-error');
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: 'center', behavior: 'instant' });
   },[errorMessage,fieldErrors]);
   return (
     <div className="shop-checkout">

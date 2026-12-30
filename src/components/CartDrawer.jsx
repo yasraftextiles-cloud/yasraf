@@ -78,6 +78,8 @@ export default function CartDrawer({
   onOpenCheckout,
   currency = 'PKR'
 }) {
+  // Only expose adjustments once the checkout RPC supports them.
+  const supportsAdjustments = false;
   const [promoCode, setPromoCode] = useState('');
   const [appliedDiscount, setAppliedDiscount] = useState(0); // decimal 0.10 for 10%
   const [promoMessage, setPromoMessage] = useState(null);
@@ -336,7 +338,7 @@ export default function CartDrawer({
               </div>
 
               {/* Options Section: Voucher & Gift Box */}
-              <div className="cart-options-section">
+              {supportsAdjustments && <div className="cart-options-section">
                 
                 {/* Voucher Input */}
                 <form onSubmit={handleApplyPromo} className="cart-voucher-form">
@@ -390,7 +392,7 @@ export default function CartDrawer({
                     <span className="cart-gift-price">(+{currSymbol} {Math.round(350 * currRate)})</span>
                   </span>
                 </label>
-              </div>
+              </div>}
 
               {/* Price Breakdown Summary */}
               <div className="cart-price-breakdown">
