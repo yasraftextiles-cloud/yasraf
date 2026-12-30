@@ -229,6 +229,13 @@ export function renderInitialContent(state) {
 }
 
 const FALLBACK_STYLE = `<style id="initial-content-style">
+  /* Preserve readable HTML with JS off or if the application fails to boot. */
+  @media (scripting: enabled) {
+    @keyframes yasraf-snapshot { from { visibility:hidden } to { visibility:visible } }
+    @keyframes yasraf-boot { from { visibility:visible } to { visibility:hidden } }
+    .seo-entry { animation:yasraf-snapshot 4s steps(1,end) }
+    .seo-entry::before { content:"";position:fixed;inset:0;z-index:10;background:white url(/yasraf-logo.svg) center/136px auto no-repeat;visibility:hidden;animation:yasraf-boot 4s steps(1,end) }
+  }
   .seo-entry{background:#fff;color:#26221e;font:16px/1.65 system-ui,sans-serif;min-height:100vh}
   .seo-entry nav{display:flex;flex-wrap:wrap;gap:1rem;padding:1.2rem max(5vw,1rem);border-bottom:1px solid #e6ded3}
   .seo-entry a{color:#55432d;text-decoration:underline;text-underline-offset:3px}

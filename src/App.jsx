@@ -175,6 +175,12 @@ function AppContent() {
   }, []);
 
   const [catalogPending, setCatalogPending] = useState(isSupabaseConfigured);
+  const [slowCatalog, setSlowCatalog] = useState(false);
+  useEffect(() => {
+    if (!catalogPending) return;
+    const timer = setTimeout(() => setSlowCatalog(true), 4000);
+    return () => clearTimeout(timer);
+  }, [catalogPending]);
   const navItems = getStorefrontNav(products);
   const maxDiscount = products.reduce((max, product) => Math.max(max, getMarkdownPercent(product)), 0);
 
@@ -719,6 +725,18 @@ function AppContent() {
 
   const wishlistedProducts = products.filter((p) => wishlistIds.includes(p.id));
   const totalCartCount = cartItems.reduce((acc, item) => acc + (parseInt(item.quantity, 10) || 1), 0);
+
+  // Do not paint the empty-catalog campaign or a partial menu during startup.
+  if (!routeReady || (catalogPending && ['home', 'collections', 'catalog-loading'].includes(currentPage))) {
+    return (
+      <div role="status" aria-label="Loading Yasraf" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: 'white' }}>
+        <div className="text-center">
+          <img src="/yasraf-logo.svg" alt="Yasraf" width="136" className="mx-auto" />
+          {slowCatalog && <p className="mt-4 text-sm">Still loading… <button className="underline" onClick={() => window.location.reload()}>Retry</button></p>}
+        </div>
+      </div>
+    );
+  }
 
   // If viewing Admin Atelier Dashboard
   if (currentPage === 'admin') {
