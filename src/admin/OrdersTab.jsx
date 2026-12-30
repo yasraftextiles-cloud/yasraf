@@ -42,7 +42,9 @@ export default function OrdersTab({ initialOrderId = null, onClearInitialOrder, 
   const [copiedOrderId, setCopiedOrderId] = useState(null);
 
   // Fetch orders and KPI stats
+  const latestRequest = React.useRef(0);
   const fetchOrdersAndStats = useCallback(async (quiet = false) => {
+    const request = ++latestRequest.current;
     if (quiet !== true) setIsLoading(true);
     try {
       const [orderList, summary] = await Promise.all([
@@ -50,20 +52,28 @@ export default function OrdersTab({ initialOrderId = null, onClearInitialOrder, 
         getOrderSummaryStats()
       ]);
 
+      if (request !== latestRequest.current) return;
       setOrders(orderList || []);
       if (summary) setStats(summary);
     } catch (err) {
       console.warn('Failed to load orders for admin:', err);
     } finally {
-      if (quiet !== true) setIsLoading(false);
+      if (request === latestRequest.current) setIsLoading(false);
     }
   }, [viewMode]);
 
   useEffect(() => {
     fetchOrdersAndStats();
 
-    const timer = window.setInterval(() => fetchOrdersAndStats(true), 30_000);
-    return () => window.clearInterval(timer);
+    const refresh = () => {
+      if (!document.hidden && navigator.onLine) void fetchOrdersAndStats(true);
+    };
+    document.addEventListener('visibilitychange', refresh);
+    const timer = window.setInterval(refresh, 30_000);
+    return () => {
+      document.removeEventListener('visibilitychange', refresh);
+      window.clearInterval(timer);
+    };
   }, [fetchOrdersAndStats]);
 
   // Handle incoming initialOrderId from notification bell

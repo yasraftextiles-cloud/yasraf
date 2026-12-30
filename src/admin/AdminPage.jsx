@@ -153,16 +153,18 @@ export default function AdminPage({ onBackToStore }) {
   }, [verifySession]);
 
   // 2. Fetch Live Products for Admin
-  const loadAdminProducts = useCallback(async () => {
+  const productRequest = useRef(0);
+  const loadAdminProducts = useCallback(async (quiet = false) => {
     if (!isAdmin) return;
-    setIsProductsLoading(true);
+    const request = ++productRequest.current;
+    if (quiet !== true) setIsProductsLoading(true);
     try {
       const data = await getAdminProducts();
-      setProducts(data || []);
+      if (request === productRequest.current) setProducts(data || []);
     } catch (err) {
       console.warn('Failed to fetch admin products from Supabase:', err);
     } finally {
-      setIsProductsLoading(false);
+      if (request === productRequest.current) setIsProductsLoading(false);
     }
   }, [isAdmin]);
 
@@ -171,6 +173,15 @@ export default function AdminPage({ onBackToStore }) {
       loadAdminProducts();
     }
   }, [isAdmin, loadAdminProducts]);
+
+  useEffect(() => {
+    if (!isAdmin || currentTab !== 'products' || productView !== 'list') return;
+    const refresh = () => {
+      if (!document.hidden && navigator.onLine) void loadAdminProducts(true);
+    };
+    document.addEventListener('visibilitychange', refresh);
+    return () => document.removeEventListener('visibilitychange', refresh);
+  }, [isAdmin, currentTab, productView, loadAdminProducts]);
 
   // 3. Logout Handler
   const handleLogout = async () => {

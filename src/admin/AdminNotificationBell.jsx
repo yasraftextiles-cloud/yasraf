@@ -67,8 +67,13 @@ export default function AdminNotificationBell({ onOpenOrder }) {
       } catch {}
     }, channelId, () => fetchNotifications(true));
 
-    const timer = window.setInterval(() => fetchNotifications(true), 30_000);
+    const refresh = () => {
+      if (!document.hidden && navigator.onLine) void fetchNotifications(true);
+    };
+    document.addEventListener('visibilitychange', refresh);
+    const timer = window.setInterval(refresh, 30_000);
     return () => {
+      document.removeEventListener('visibilitychange', refresh);
       window.clearInterval(timer);
       latestRequest.current++;
       if (typeof unsubscribe === 'function') unsubscribe();

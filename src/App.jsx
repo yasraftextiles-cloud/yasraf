@@ -738,26 +738,7 @@ function AppContent() {
     );
   }
 
-  // If viewing Admin Atelier Dashboard
-  if (currentPage === 'admin') {
-    return (
-      <ErrorBoundary
-        title="YASRAF Admin could not be displayed"
-        message="A temporary admin page error occurred. Retry to reopen the dashboard."
-        onReset={() => window.location.reload()}
-        showErrorDetails
-      >
-        <Suspense fallback={<div className="min-h-screen bg-[#121212] flex items-center justify-center text-[#c5a880] font-serif">Loading Atelier Portal...</div>}>
-          <AdminPage
-            onBackToStore={() => {
-              refreshCatalog();
-              navigateTo('home');
-            }}
-          />
-        </Suspense>
-      </ErrorBoundary>
-    );
-  }
+  if (currentPage === 'admin') return <AdminWorkspace />;
 
   return (
     <div className="yasraf-app" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -1159,7 +1140,29 @@ function AppContent() {
   );
 }
 
+function AdminWorkspace() {
+  return (
+    <ErrorBoundary title="YASRAF Admin could not be displayed" onReset={() => window.location.reload()}>
+      <Suspense fallback={<div role="status" className="min-h-screen grid place-items-center bg-[#faf8f6]"><img src="/yasraf-logo.svg" width="136" alt="Opening Yasraf Admin" /></div>}>
+        <AdminPage onBackToStore={() => window.location.assign('/')} />
+      </Suspense>
+    </ErrorBoundary>
+  );
+}
+
+// Keep direct admin sessions independent of storefront auth, catalog and cart effects.
+function isAdminPath() {
+  return /^\/admin(?:\/|$)/i.test(window.location.pathname);
+}
+
 export default function App() {
+  const [directAdmin, setDirectAdmin] = useState(isAdminPath);
+  useEffect(() => {
+    const sync = () => setDirectAdmin(isAdminPath());
+    window.addEventListener('popstate', sync);
+    return () => window.removeEventListener('popstate', sync);
+  }, []);
+  if (directAdmin) return <AdminWorkspace />;
   return (
     <AuthProvider>
       <ShippingConfigProvider>
