@@ -195,21 +195,46 @@ function escapeHtml(value) {
 }
 
 function receipt(order) {
+  const logo = 'https://yasraftextiles.com/yasraf-email.png';
   const lines = order.items.map(item => {
-    const details = [item.package_code?.toUpperCase(), item.size, item.color].filter(Boolean).join(' · ');
-    return `<p style="border-bottom:1px solid #eee;padding:12px 0">${item.quantity} × ${item.title}<br>
-      <small>${details}</small><br>${formatPKR(item.line_total ?? item.unit_price * item.quantity)}</p>`;
+    const details = [item.package_code?.toUpperCase(), item.size && 'Size '+item.size, item.color, 'Qty '+item.quantity].filter(Boolean).join(' &nbsp;·&nbsp; ');
+    const photo = /^https:\/\/iuqbowzfuzqjddxosdky\.supabase\.co\/storage\/v1\/object\/public\/product-images\//.test(item.image)
+      ? `<td width="68" valign="middle" style="padding:16px 0"><img src="${item.image}" alt="" width="56" style="display:block;width:56px;border-radius:7px"></td>` : '';
+    return `<tr><td colspan="2" style="border-bottom:1px solid #e8e4dc">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>${photo}
+        <td style="padding:19px 8px 19px 0;font-size:15px;line-height:22px;overflow-wrap:anywhere">
+          <strong>${item.title}</strong><br><span style="color:#636960;font-size:13px">${details}</span>
+        </td>
+        <td align="right" style="white-space:nowrap;font-size:14px">${formatPKR(item.line_total ?? (item.unit_price ?? item.price) * item.quantity)}</td>
+      </tr></table></td></tr>`;
   }).join('');
-  return `<div style="max-width:520px;margin:auto;font:16px/1.6 Arial,sans-serif;color:#19362e;padding:24px">
-    <p style="letter-spacing:4px">YASRAF</p>
-    <h1 style="font:30px Georgia,serif">Thank you for your order!</h1>
-    <p>We’ve received your order <strong>#${order.orderNumber}</strong>. Please keep this number for your records.</p>
-    ${lines}
-    <p>Subtotal &nbsp; ${formatPKR(order.subtotal)}<br>Delivery &nbsp; ${formatPKR(order.shippingFee)}</p>
-    <p><strong>Total due on delivery &nbsp; ${formatPKR(order.total)}</strong></p>
-    <p>No advance payment is needed. We usually dispatch within 1–2 days.</p>
-    <p>Questions? Reply to this email with your order number.</p>
-    <p>With love,<br>Yasraf Textiles</p></div>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <style>@media only screen and (max-width:480px){.pad{padding-left:16px!important;padding-right:16px!important}.headline{font-size:29px!important}}</style></head>
+    <body style="margin:0;background:#f6f3ee">
+    <div style="display:none;max-height:0;overflow:hidden">Your order is confirmed. Pay ${formatPKR(order.total)} when your parcel arrives.</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f6f3ee"><tr><td align="center" style="padding:20px 6px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="max-width:600px;border-radius:16px;font:14px/1.55 Arial,sans-serif;color:#19382e">
+    <tr><td align="center" style="padding:26px"><a href="https://yasraftextiles.com/"><img src="${logo}" alt="Yasraf" width="136" height="43" style="display:block;border:0"></a></td></tr>
+    <tr><td align="center" bgcolor="#16372f" class="pad" style="padding:32px;color:#fff">
+      <div style="font-size:11px;letter-spacing:2px;color:#ead6ae;font-weight:bold">ORDER CONFIRMED</div>
+      <h1 class="headline" style="font:normal 36px/1.2 Georgia,serif;margin:13px 0">Thank you for your order!</h1>
+      <div style="font-size:14px;color:#f3f0e9">We’ll prepare your parcel for dispatch within 1–2 days.</div>
+    </td></tr>
+    <tr><td class="pad" style="padding:26px 32px 0">
+      <div style="font-size:11px;font-weight:bold;letter-spacing:1.6px;color:#72644c">ORDER NUMBER</div>
+      <div style="font-size:14px;word-break:break-all;padding:4px 0 18px">${order.orderNumber}</div>
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="color:#19382e;font:14px/1.6 Arial,sans-serif;border-top:1px solid #e8e4dc">
+        ${lines}
+        <tr><td style="padding-top:16px">Subtotal</td><td align="right" style="padding-top:16px">${formatPKR(order.subtotal)}</td></tr>
+        <tr><td style="padding:5px 0 18px">Delivery</td><td align="right" style="padding:5px 0 18px">${Number(order.shippingFee)===0?'Free':formatPKR(order.shippingFee)}</td></tr>
+        <tr bgcolor="#edf3ef"><td style="padding:14px 10px;border-radius:9px 0 0 9px"><strong>Pay on delivery</strong></td>
+        <td align="right" style="padding:14px 10px;border-radius:0 9px 9px 0;white-space:nowrap;font-size:16px"><strong>${formatPKR(order.total)}</strong></td></tr>
+      </table>
+    </td></tr>
+    <tr><td align="center" class="pad" style="padding:25px 32px;color:#555f59;font-size:13px">
+      <strong style="color:#19382e">Need help with your order?</strong><br>Reply to this email with your order number.
+      <p style="margin:16px 0 0"><a href="https://yasraftextiles.com/shipping" style="color:#19382e">Delivery &amp; exchange</a> &nbsp; · &nbsp; <a href="https://yasraftextiles.com/" style="color:#19382e">Visit our store</a></p>
+    </td></tr></table></td></tr></table></body></html>`;
 }
 
 export async function sendOrderNotificationEmail(data, {env = process.env, request = fetch} = {}) {

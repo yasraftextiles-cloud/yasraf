@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { getBuildPublicConfig, getBuildCatalogue, projectRoot } from './seo-build-data.js';
@@ -21,6 +22,8 @@ await writeFile(join(generated, 'runtime.generated.js'),
   'export const publicConfig = ' + JSON.stringify(publicConfig) + ';\n', 'utf8');
 
 if (!dev) {
+  // Rasterize the store logo for email clients without SVG support.
+  await sharp(join(projectRoot, "public/yasraf-logo.svg")).resize(408).flatten({background:"#fff"}).png().toFile(join(dist, "yasraf-email.png"));
   const catalogue = await getBuildCatalogue(publicConfig);
   // Keep the homepage fast and crawler-readable without a live function call.
   await writeFile(join(dist, 'index.html'), renderPageHtml(appShell, { page: 'home', ...(catalogue || {}) }), 'utf8');
