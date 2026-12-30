@@ -1,3 +1,4 @@
+import SizeGuideModal from './components/SizeGuideModal';
 import { trackShopEvent } from './utils/storeEvents.js';
 import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
 import './App.css';
@@ -76,7 +77,6 @@ const CheckoutPage = lazy(() => import('./pages/CheckoutPage'));
 
 // Code-split Heavy Modals (Loaded on-demand when activated)
 const QuickViewModal = lazy(() => import('./components/QuickViewModal'));
-const SizeGuideModal = lazy(() => import('./components/SizeGuideModal'));
 const SearchModal = lazy(() => import('./components/SearchModal'));
 const TrackOrderModal = lazy(() => import('./components/TrackOrderModal'));
 const StoryModal = lazy(() => import('./components/StoryModal'));

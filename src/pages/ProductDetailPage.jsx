@@ -22,6 +22,15 @@ import { getRelatedStyles, getProductGuideLinks, hasMultiplePackageOptions, PACK
 
 // Match stable upload names so rearranging the gallery cannot select a size chart.
 const colourPhotos = {
+  'ivory-roselle-3-piece-embroidered-suit': {
+    'pearl ivory': ['1795699798710_', '1795699800478_'],
+    black: ['1797940543123_'],
+  },
+  // The gallery shows both colours on a single garment.
+  'noir-ivory-mosaic': {
+    'jet black': ['1796377495507_'],
+    'soft ivory': ['1796377496882_'],
+  },
   'zarvella-noir': {
     black: ['1797838778574_', '1797838782292_'],
     red: ['1798551771807_', '1798551769881_', '1798551771138_'],
@@ -29,6 +38,7 @@ const colourPhotos = {
 };
 
 function colourPhoto(product, colour) {
+  if (product?.colors?.length !== 2) return -1;
   const key = colour?.name?.trim().toLowerCase();
   const names = colourPhotos[product?.slug]?.[key === 'maroon' ? 'red' : key];
   for (const prefix of names || []) {
@@ -94,7 +104,7 @@ export default function ProductDetailPage({
   }, [product]);
 
   useEffect(() => {
-    if (!colourPhotos[product?.slug] || navigator.connection?.saveData) return;
+    if (product?.colors?.length !== 2 || !colourPhotos[product?.slug] || navigator.connection?.saveData) return;
     for (const colour of product.colors || []) {
       const index = colourPhoto(product, colour);
       if (index >= 0 && index !== selectedImage) {
@@ -337,7 +347,7 @@ export default function ProductDetailPage({
                 <img 
                   ref={galleryPhoto}
                   onLoad={event => {
-                    if (colourPhotos[product.slug] && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                    if (product.colors?.length === 2 && colourPhotos[product.slug] && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
                       event.currentTarget.animate?.([{opacity: 0.65}, {opacity: 1}], {duration: 260, easing: 'ease-out'});
                     }
                   }}

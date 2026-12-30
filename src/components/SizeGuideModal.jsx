@@ -38,7 +38,7 @@ export default function SizeGuideModal({ isOpen, onClose, slug, sizes = ['S', 'M
   ];
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
+    <div className="modal-overlay" style={{ animation: "none", backdropFilter: "none", WebkitBackdropFilter: "none" }} onClick={onClose}>
       <div 
         style={{
           width: '100%',
@@ -223,7 +223,7 @@ const zarvellaMeasurements = {
 
 function ZarvellaGuide({ onClose, unit, setUnit }) {
   return (
-    <div className="modal-overlay" onClick={onClose}>
+    <div className="modal-overlay" style={{ animation: "none", backdropFilter: "none", WebkitBackdropFilter: "none" }} onClick={onClose}>
       <section role="dialog" aria-modal="true" aria-labelledby="zarvella-guide"
         className="relative w-full max-w-xl max-h-[90dvh] overflow-y-auto rounded-2xl bg-white p-4 sm:p-7 text-[#322027]"
         onClick={e => e.stopPropagation()}>
