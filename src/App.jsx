@@ -72,8 +72,8 @@ import { updateDocumentSeo, findProductBySlug, getProductSlug, normalizeCollecti
 import CartDrawer from './components/CartDrawer';
 import ErrorBoundary from './components/ErrorBoundary';
 
-// Code-split Storefront Pages & Dedicated Checkout Page
-const CheckoutPage = lazy(() => import('./pages/CheckoutPage'));
+// Keep checkout available even when a deployment replaces lazy assets mid-session.
+import CheckoutPage from './pages/CheckoutPage';
 
 // Code-split Heavy Modals (Loaded on-demand when activated)
 const QuickViewModal = lazy(() => import('./components/QuickViewModal'));
@@ -920,6 +920,15 @@ function AppContent() {
 
           {/* Dedicated Checkout Page */}
           {currentPage === 'checkout' && (
+            <ErrorBoundary fallback={
+              <section role="alert" className="min-h-screen pt-44 px-6 text-center">
+                <h1 className="text-2xl">Checkout couldn’t open</h1>
+                <p className="my-4">If you already confirmed, check your orders before trying again.</p>
+                <button type="button" className="rounded-xl bg-[#19362e] px-6 py-3 text-white" onClick={() => window.location.reload()}>
+                  Reload checkout
+                </button>
+              </section>
+            }>
             <CheckoutPage
               cartItems={cartItems}
               buyNowItem={buyNowItem && products.length > 0 ? revalidateCartItems([buyNowItem], products).validatedItems[0] : buyNowItem}
@@ -964,6 +973,7 @@ function AppContent() {
                 }
               }}
             />
+            </ErrorBoundary>
           )}
 
           {/* Nationwide Shipping & Exchange Policy Page */}
