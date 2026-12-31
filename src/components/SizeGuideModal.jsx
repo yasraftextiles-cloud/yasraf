@@ -17,8 +17,9 @@ export default function SizeGuideModal({ isOpen, onClose, slug, sizes = ['S', 'M
   const listed = row => sizes.some(size => String(size).toUpperCase() === row.size);
   if (!isOpen) return null;
 
-  if (slug === 'zarvella-noir') {
-    return <ZarvellaGuide onClose={onClose} unit={unit} setUnit={setUnit} />;
+  const guide = productGuides.get(slug);
+  if (guide) {
+    return <ProductGuide guide={guide} onClose={onClose} unit={unit} setUnit={setUnit} />;
   }
 
   const dataWomenShirts = [
@@ -221,16 +222,37 @@ const zarvellaMeasurements = {
   ],
 };
 
-function ZarvellaGuide({ onClose, unit, setUnit }) {
+const productGuides = new Map([
+  ['zarvella-noir', { name: 'Zarvella Noir', measurements: zarvellaMeasurements }],
+  ['emerald-noor-embroidered-3-piece', {
+    name: 'Emerald Noor',
+    measurements: {
+      Kameez: [
+        ['Length', 49, 50, 50],
+        ['Chest', 19, 21.5, 23.5],
+        ['Hip', 20, 22.5, 24],
+        ['Flare', 22, 23.5, 24],
+        ['Sleeve length', 22, 23, 22.5],
+        ['Sleeve width', 9, 9, 9],
+      ],
+      Trouser: [
+        ['Length', 40, 41, 41],
+        ['Poncha', 12, 9, 10],
+      ],
+    },
+  }],
+]);
+
+function ProductGuide({ guide, onClose, unit, setUnit }) {
   return (
     <div className="modal-overlay" style={{ animation: "none", backdropFilter: "none", WebkitBackdropFilter: "none" }} onClick={onClose}>
-      <section role="dialog" aria-modal="true" aria-labelledby="zarvella-guide"
+      <section role="dialog" aria-modal="true" aria-labelledby="product-size-guide"
         className="relative w-full max-w-xl max-h-[90dvh] overflow-y-auto rounded-2xl bg-white p-4 sm:p-7 text-[#322027]"
         onClick={e => e.stopPropagation()}>
         <button type="button" autoFocus aria-label="Close size guide" onClick={onClose}
           className="absolute top-3 right-3 p-3 rounded-full bg-[#fbf0f3] cursor-pointer"><X size={17}/></button>
-        <p className="text-xs uppercase tracking-widest text-[#93183c]">Zarvella Noir</p>
-        <h2 id="zarvella-guide" className="text-3xl mt-1 mb-3">Size Guide</h2>
+        <p className="text-xs uppercase tracking-widest text-[#93183c]">{guide.name}</p>
+        <h2 id="product-size-guide" className="text-3xl mt-1 mb-3">Size Guide</h2>
         <div className="flex items-center justify-between gap-2 mb-4 flex-wrap text-xs">
           <span>All measurements in {unit}</span>
           <div className="rounded-full bg-[#fbf0f3] p-1">
@@ -247,7 +269,7 @@ function ZarvellaGuide({ onClose, unit, setUnit }) {
             <tr><th scope="col" className="text-left w-[40%] py-2 pl-1">Measurement</th>
               {['Small','Medium','Large'].map(size => <th scope="col" key={size}>{size}</th>)}</tr>
           </thead>
-          {Object.entries(zarvellaMeasurements).map(([group, rows]) => (
+          {Object.entries(guide.measurements).map(([group, rows]) => (
             <tbody key={group}>
               <tr><th scope="rowgroup" colSpan={4} className="bg-[#fbe8ee] text-[#93183c] text-left p-2">{group}</th></tr>
               {rows.map(([label, ...values]) => (
