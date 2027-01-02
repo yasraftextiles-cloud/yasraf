@@ -223,6 +223,23 @@ const zarvellaMeasurements = {
 };
 
 const productGuides = new Map([
+  ['ivory-roselle-3-piece-embroidered-suit', {
+    name: 'Ivory Roselle Embroidered Suit',
+    measurements: {
+      Kameez: [
+        ['Chest', 19, 20.5, 23],
+        ['Hip', 25, 25.5, 27],
+        ['Flare', 28, 29, 29],
+        ['Kameez length', 38, 39, 39],
+        ['Sleeve length', 23, 23, 24],
+        ['Sleeve width', 9, 9, 9],
+      ],
+      Trouser: [
+        ['Trouser length', 38.5, 39.5, 40],
+        ['Bottom opening (Poncha)', 19, 19, 19],
+      ],
+    },
+  }],
   ['zarvella-noir', { name: 'Zarvella Noir', measurements: zarvellaMeasurements }],
   ['emerald-noor-embroidered-3-piece', {
     name: 'Emerald Noor',
